@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @theme { --color-sunvika-navy: #080b70; --color-sunvika-orange: #ff7200; --color-sunvika-ink: #161c45; --color-sunvika-surface: #f5f6fb; }
@@ -15,6 +14,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Keep the workspace usable on short screens and narrow devices. */
 .shell aside { overflow-y: auto; }
+.shell aside nav { display: flex; flex-direction: column; }
 .content { min-width: 0; }
 .metrics > div { min-width: 0; }
 .metrics small, .status small { color: #555e7b; font-size: 0.75rem; }
