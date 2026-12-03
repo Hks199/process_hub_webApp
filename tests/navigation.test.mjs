@@ -13,9 +13,11 @@ test('role navigation and stale case action checks', async () => {
       assert.equal(canNavigate(role, 'master'), ['MD', 'PC'].includes(role));
       assert.equal(canNavigate(role, 'customers'), ['MD', 'PC', 'AH'].includes(role));
     }
+    assert.deepEqual(canNavigate('UNKNOWN', 'cases'), false);
     const actions = { caseId: 'one', status: 'BANK_LOAN', version: 1, availableTransitions: ['DISBURSEMENT_SUBMITTED'], currentDepartments: [], responsibleRoles: [] };
-    assert.equal(matchingActions('one', 'BANK_LOAN', 1, actions), actions);
-    assert.equal(matchingActions('one', 'BANK_LOAN', 2, actions), null);
-    assert.equal(matchingActions('other', 'BANK_LOAN', 1, actions), null);
+    assert.deepEqual(matchingActions('one', 'BANK_LOAN', 1, ['DISBURSEMENT_SUBMITTED'], actions), actions);
+    assert.deepEqual(matchingActions('one', 'BANK_LOAN', 1, [], actions).availableTransitions, []);
+    assert.equal(matchingActions('one', 'BANK_LOAN', 2, ['DISBURSEMENT_SUBMITTED'], actions), null);
+    assert.equal(matchingActions('other', 'BANK_LOAN', 1, ['DISBURSEMENT_SUBMITTED'], actions), null);
   } finally { await server.close(); }
 });

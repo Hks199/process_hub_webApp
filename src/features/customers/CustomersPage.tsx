@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Customer } from '../../types/domain';
 import { label } from '../../utils/format';
+import { validateCustomer } from './validation';
 
 type ImportJob = { _id: string; status: string; createdAt: string; imported: number; duplicate: number; invalid: number };
 type Preview = { sha256: string; rows: { row: number; customer: Record<string, string>; documentTypes: string[]; errors: string[]; duplicate: boolean }[] };
@@ -39,13 +40,15 @@ export function CustomersPage({ busy, api, binaryRequest, download, run, onCreat
     <section><h2>Create a Process Hub customer</h2><p>Add a customer directly to the Process Hub database.</p>
       <div className="form-grid"><label>Customer name<input value={name} onChange={event => setName(event.target.value)} /></label><label>Mobile number<input type="tel" value={mobile} onChange={event => setMobile(event.target.value)} /></label><label>District<input value={district} onChange={event => setDistrict(event.target.value)} /></label><label>Site address<input value={address} onChange={event => setAddress(event.target.value)} /></label><label>Capacity (kW)<input type="number" min="0.001" step="any" value={capacity} onChange={event => setCapacity(event.target.value)} /></label></div>
       <button disabled={busy || !name.trim() || !mobile.trim()} onClick={() => void run(async () => {
+        const validation = validateCustomer(name, mobile, district, address, capacity);
+        if (validation) throw new Error(validation);
         const result = await api('/process-customers', { method: 'POST', body: JSON.stringify({ customerName: name, mobileNumber: mobile, district, siteAddress: address, ...(capacity ? { requiredCapacityKW: Number(capacity) } : {}) }) }) as { caseId: string };
         await onCreated(result.caseId);
       })}>Create customer</button>
     </section>
     <section><h2>Import customers from Excel</h2><button className="secondary" onClick={() => void run(() => download('/imports/customers/template', 'process-hub-customers.xlsx'))}>Download template</button>
       <p>Choose a workbook to preview its customers and document types. Confirming creates separate Process Hub customers; duplicate names and mobile numbers are skipped.</p>
-      <label>Workbook (.xlsx)<input type="file" accept={`.xlsx,${xlsx}`} onChange={event => { setWorkbook(event.target.files?.[0] || null); setPreview(null); setMessage(''); setOutcomes([]); }} /></label>
+      <label>Workbook (.xlsx)<input type="file" disabled={busy} accept={`.xlsx,${xlsx}`} onChange={event => { setWorkbook(event.target.files?.[0] || null); setPreview(null); setMessage(''); setOutcomes([]); }} /></label>
       <button className="secondary" disabled={!workbook || busy} onClick={() => void run(async () => { if (!workbook) return; if (workbook.size > 2 * 1024 * 1024) throw new Error('Workbook must be no larger than 2 MB'); setPreview(await binaryRequest('/imports/customers/preview', 'POST', workbook, xlsx) as Preview); })}>Preview workbook</button>
       {preview && <><p>{preview.rows.length} rows found. Review errors and duplicates before importing.</p><div className="table">{preview.rows.map(row => <div className="list-row" key={row.row}><span>Row {row.row}: {row.customer.customerName || 'Missing name'}<small>{row.customer.mobileNumber} / {row.documentTypes.length ? row.documentTypes.map(label).join(', ') : 'No documents'}</small></span><span>{row.errors.length ? row.errors.join('; ') : row.duplicate ? 'Duplicate - skipped' : 'Ready'}</span></div>)}</div>
         <button disabled={busy || !preview.rows.some(row => !row.duplicate && !row.errors.length)} onClick={() => void run(async () => { if (!workbook || !window.confirm('Import the ready rows from this workbook?')) return; const result = await binaryRequest('/imports/customers/confirm', 'POST', workbook, xlsx, { 'x-workbook-sha256': preview.sha256 }) as { imported: number; duplicate: number; invalid: number; results: ImportResult[] }; setMessage(`${result.imported} imported; ${result.duplicate} duplicates; ${result.invalid} invalid.`); setOutcomes(result.results); setPreview(null); setJobs(await api('/imports/customers/jobs') as ImportJob[]); await onCreated(); })}>Confirm import</button></>}

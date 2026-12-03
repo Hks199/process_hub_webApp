@@ -7,3 +7,10 @@ export function prepareTransition(caseId: string, body: string, previous: Transi
   }
   return { caseId, body, key: makeKey(), uncertain: false };
 }
+
+/** A response to a retry cannot establish that the earlier attempt failed. */
+export function classifyTransitionFailure(status: number | undefined, wasUncertain: boolean): 'conflict' | 'rejected' | 'uncertain' {
+  if (status === 409) return 'conflict';
+  if (!wasUncertain && status !== undefined && status >= 400 && status < 500 && status !== 408) return 'rejected';
+  return 'uncertain';
+}
