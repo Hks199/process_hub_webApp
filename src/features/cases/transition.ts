@@ -9,8 +9,8 @@ export function prepareTransition(caseId: string, body: string, previous: Transi
 }
 
 /** A response to a retry cannot establish that the earlier attempt failed. */
-export function classifyTransitionFailure(status: number | undefined, wasUncertain: boolean): 'conflict' | 'rejected' | 'uncertain' {
-  if (status === 409) return 'conflict';
+export function classifyTransitionFailure(status: number | undefined, wasUncertain: boolean): 'conflict' | 'uncertain-conflict' | 'rejected' | 'uncertain' {
+  if (status === 409) return wasUncertain ? 'uncertain-conflict' : 'conflict';
   if (!wasUncertain && status !== undefined && status >= 400 && status < 500 && status !== 408) return 'rejected';
   return 'uncertain';
 }

@@ -10,7 +10,8 @@ test('uncertain transition retries keep the same key and exact command', async (
     assert.equal(classifyTransitionFailure(429, true), 'uncertain');
     assert.equal(classifyTransitionFailure(403, true), 'uncertain');
     assert.equal(classifyTransitionFailure(404, true), 'uncertain');
-    assert.equal(classifyTransitionFailure(409, true), 'conflict');
+    assert.equal(classifyTransitionFailure(409, false), 'conflict');
+    assert.equal(classifyTransitionFailure(409, true), 'uncertain-conflict');
     assert.equal(classifyTransitionFailure(undefined, false), 'uncertain');
     const first = prepareTransition('case-1', '{"status":"BANK_LOAN","expectedVersion":4}', null, () => 'key-1');
     const retry = prepareTransition('case-1', first.body, { ...first, uncertain: true }, () => 'key-2');

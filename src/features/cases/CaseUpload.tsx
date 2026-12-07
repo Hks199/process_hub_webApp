@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { validUpload, type UploadKind } from './uploadValidation';
+import { ApiError } from '../../services/http';
+import { registrationResultUnknown, removalMessage, validUpload, type UploadKind } from './uploadValidation';
 
 type Upload = { uploadId: string; key: string; kind: string; category?: string };
 type Props = {
@@ -16,6 +17,8 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
   const [file, setFile] = useState<File | null>(null);
   const [registration, setRegistration] = useState<Upload | null>(null);
   const [working, setWorking] = useState(false);
+  const [registrationUnknown, setRegistrationUnknown] = useState(false);
+  const inFlight = useRef(false);
   const [canCancel, setCanCancel] = useState(false);
   const [message, setMessage] = useState('');
   const controller = useRef<AbortController | null>(null);
@@ -24,11 +27,12 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort(); }; }, []);
 
   async function send() {
-    if (!file || working) return;
+    if (!file || inFlight.current || registrationUnknown) return;
     if (!validUpload(kind, file.type, file.size)) {
       setMessage('Choose a supported file between 1 byte and 10 MB.');
       return;
     }
+    inFlight.current = true;
     let reservation = registration;
     onLockChange(true);
     setWorking(true);
@@ -61,18 +65,28 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
       setMessage('File uploaded and scanned.');
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(error instanceof DOMException && error.name === 'AbortError'
-        ? 'Upload cancelled. Retry the same file or remove the reservation.'
-        : reservation ? `${error instanceof Error ? error.message : 'Upload failed'}. Retry the same file or remove the reservation.` : 'Upload registration was not confirmed. Reload the case before trying again; a reservation may have been created.');
-      if (!reservation) { try { await onVersionChange(); } catch { /* The parent will require a reload. */ } }
+      if (reservation) {
+        setMessage(error instanceof DOMException && error.name === 'AbortError'
+          ? 'Upload request cancelled; the server may still finish. Retry the same file or remove the reservation.'
+          : `${error instanceof Error ? error.message : 'Upload failed'}. Retry the same file or remove the reservation.`);
+      } else {
+        const unknown = registrationResultUnknown(error instanceof ApiError ? error.status : undefined);
+        setRegistrationUnknown(unknown);
+        setMessage(unknown
+          ? 'Upload registration was not confirmed. A reservation may have been created but may not appear in pending uploads. Close and reopen the case before trying again.'
+          : error instanceof Error ? error.message : 'Upload registration failed.');
+        try { await onVersionChange(); } catch { /* The parent will require a reload. */ }
+      }
     } finally {
       controller.current = null;
+      inFlight.current = false;
       if (mounted.current) { setCanCancel(false); setWorking(false); onLockChange(!!reservation); }
     }
   }
 
   async function discard() {
-    if (!registration || working) return;
+    if (!registration || inFlight.current) return;
+    inFlight.current = true;
     setWorking(true);
     let retained = true;
     try {
@@ -83,20 +97,25 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
       setRegistration(null);
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
-      await onVersionChange();
-      setMessage(result.cleanupPending ? 'Reservation removed; storage cleanup needs administrator attention.' : 'Upload reservation removed.');
+      try { await onVersionChange(); setMessage(removalMessage(!!result.cleanupPending, true)); }
+      catch { setMessage(removalMessage(!!result.cleanupPending, false)); }
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(error instanceof Error ? error.message : 'Could not remove the upload reservation.');
-    } finally { if (mounted.current) { setWorking(false); onLockChange(retained); } }
+      if (error instanceof ApiError && error.status === 404) {
+        retained = false; setRegistration(null); setFile(null);
+        if (fileInput.current) fileInput.current.value = '';
+        try { await onVersionChange(); } catch { /* Require a case reload. */ }
+        setMessage('The reservation is no longer available. Its removal and storage cleanup could not be confirmed; close and reopen the case or contact an administrator.');
+      } else setMessage(error instanceof Error ? error.message : 'Could not remove the upload reservation.');
+    } finally { inFlight.current = false; if (mounted.current) { setWorking(false); onLockChange(retained); } }
   }
 
   return <div>
     <label>{kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : 'Installation photo'}
-      <input ref={fileInput} type="file" disabled={working || !!registration} accept={kind === 'DCR_CERTIFICATE' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
+      <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind === 'DCR_CERTIFICATE' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
     </label>
     {file && <p>{file.name}</p>}
-    <button type="button" className="secondary" disabled={!file || working} onClick={() => void send()}>{registration ? 'Retry upload' : 'Upload file'}</button>
+    <button type="button" className="secondary" disabled={!file || working || registrationUnknown} onClick={() => void send()}>{registration ? 'Retry upload' : 'Upload file'}</button>
     {working && canCancel && <button type="button" className="secondary" onClick={() => controller.current?.abort()}>Cancel upload</button>}
     {registration && !working && <button type="button" className="secondary" onClick={() => void discard()}>Remove reservation</button>}
     {message && <p role="status">{message}</p>}
