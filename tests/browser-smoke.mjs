@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createServer as viteServer } from 'vite';
 
 const roles=['MD','PC','AH','AE','BH','BE','OH','OE','VDR','DISCOM'];
-let expire=false;
+let expire=false; let latestCaseQuery;
 const api=httpServer(async(req,res)=>{
   res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Workbook-Sha256');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
   if(req.method==='OPTIONS'){res.writeHead(204).end();return;}
@@ -24,6 +24,7 @@ const api=httpServer(async(req,res)=>{
   if(expire)return send(401,{error:'Session expired'});
   if(!req.headers.authorization?.startsWith('Bearer synthetic-'))return send(401,{error:'Authentication required'});
   if(route==='/cases/page'){
+    latestCaseQuery=new URL(req.url,'http://localhost').searchParams;
     const cursor=new URL(req.url,'http://localhost').searchParams.get('cursor');
     return send(200,{items:[{_id:cursor?'case-2':'case-1',status:'ADMIN_REVIEW',customer:{customerName:cursor?'Second Synthetic':'First Synthetic',customerCode:cursor?'TWO':'ONE',mobileNumber:'9999999999'}}],nextCursor:cursor?null:'next'});
   }
@@ -33,7 +34,10 @@ const api=httpServer(async(req,res)=>{
   if(route==='/cases/case-new')return send(200,{_id:'case-new',__v:0,status:'ADMIN_REVIEW',customer:{customerName:'New Synthetic',customerCode:'NEW',mobileNumber:'9999999999'},materials:[],history:[],attachments:[],disbursements:[],availableTransitions:[]});
   if(route==='/cases/case-new/available-actions')return send(200,{caseId:'case-new',version:0,status:'ADMIN_REVIEW',availableTransitions:[],currentDepartments:['ADMIN'],responsibleRoles:['AH']});
   if(['/cases/case-new/uploads/pending','/cases/case-new/documents'].includes(route))return send(200,[]);
-  if(['/users','/settings','/sessions','/imports/customers/jobs'].includes(route))return send(200,[]);
+  if(route==='/imports/customers/jobs/synthetic-import/preview')return send(200,{rows:[{row:2,customer:{customerName:'Archived Synthetic',mobileNumber:'9999999999'},documentTypes:['PAN'],errors:[],status:'IMPORTED'}]});
+  if(route==='/imports/customers/jobs/page'){const q=new URL(req.url,'http://localhost').searchParams;const next=q.get('cursor');return send(200,{items:[{_id:next?'older-import':'synthetic-import',status:'COMPLETED',createdAt:'2026-01-01T00:00:00.000Z',imported:next?8:3,duplicate:1,invalid:2}],nextCursor:next?null:'next'});}
+  if(route==='/users')return send(200,[{_id:'synthetic-user',name:'Synthetic Team Member',email:'team@example.test',role:'AE',isActive:true}]);
+  if(['/settings','/sessions'].includes(route))return send(200,[]);
   if(route==='/notifications')return send(200,{items:[],hasMore:false});
   if(route==='/dashboard')return send(200,{total:0,pendingFollowUps:0,overdueFollowUps:0,byStatus:[],stageAging:[]});
   return send(404,{error:'Not found'});
@@ -63,6 +67,13 @@ try {
   await call('Page.enable');await call('Runtime.enable');await call('Page.navigate',{url:origin});await until("!!document.querySelector('input[autocomplete=username]')");
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
   assert.equal(await evaluate("document.activeElement?.getAttribute('autocomplete')"),'username');
+  assert.equal(await evaluate("document.querySelector('input[autocomplete=current-password]').type"),'password');
+  await input('input[autocomplete=current-password]','visibility-check');
+  await evaluate("document.querySelector('button[aria-label=\"Show password\"]').click()");
+  assert.equal(await evaluate("document.querySelector('input[autocomplete=current-password]').type"),'text');
+  assert.equal(await evaluate("document.querySelector('input[autocomplete=current-password]').value"),'visibility-check');
+  await evaluate("document.querySelector('button[aria-label=\"Hide password\"]').click()");
+  assert.equal(await evaluate("document.querySelector('input[autocomplete=current-password]').type"),'password');
   await input('input[autocomplete=username]','missing');await input('input[autocomplete=current-password]','wrong');await click('Sign in');await until("document.body.innerText.includes('Invalid credentials')");
   for(const role of roles){
     await input('input[autocomplete=username]',`${role}@example.test`);await input('input[autocomplete=current-password]','synthetic-password');await click('Sign in');await until(`document.body.innerText.includes('Test ${role}')`);
@@ -74,17 +85,23 @@ try {
   }
   for(const identifier of ['9876543210','EMP-01']){await input('input[autocomplete=username]',identifier);await input('input[autocomplete=current-password]','synthetic-password');await click('Sign in');await until("document.body.innerText.includes('Test MD')");await click('Sign out');await until("!!document.querySelector('input[autocomplete=username]')");}
   await input('input[autocomplete=username]','MD');await input('input[autocomplete=current-password]','synthetic-password');await click('Sign in');await until("document.body.innerText.includes('Test MD')");
-  await until("document.body.innerText.includes('First Synthetic') && [...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Load more cases'&&!x.disabled)");await click('Load more cases');await until("document.body.innerText.includes('Second Synthetic')");
+  await click('Profile');await until("!!document.querySelector('button[aria-label=\"Show current password\"]')");
+  for (const label of ['current password','new password']) { const selector=`button[aria-label="Show ${label}"]`; await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`); assert.equal(await evaluate(`document.querySelector(${JSON.stringify('button[aria-label="Hide '+label+'"]')}).parentElement.querySelector('input').type`),'text'); }
+  await click('Team access');await until("document.body.innerText.includes('Synthetic Team Member')");
+  await evaluate("document.querySelector('button[aria-label=\"Show temporary password\"]').click()");assert.equal(await evaluate("document.querySelector('button[aria-label=\"Hide temporary password\"]').parentElement.querySelector('input').type"),'text');
+  await click('Reset password');await until("!!document.querySelector('button[aria-label=\"Show reset password\"]')");await evaluate("document.querySelector('button[aria-label=\"Show reset password\"]').click()");assert.equal(await evaluate("document.querySelector('button[aria-label=\"Hide reset password\"]').parentElement.querySelector('input').type"),'text');await click('Cancel');
+  await click('Customer pipeline');
+  await until("document.body.innerText.includes('First Synthetic') && [...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Next page'&&!x.disabled)");await click('Today');await until("document.body.innerText.includes('Showing cases created')");assert.ok(latestCaseQuery.get('from'));assert.equal(latestCaseQuery.get('from'),latestCaseQuery.get('to'));await click('Next page');await until("document.body.innerText.includes('Second Synthetic') && !document.body.innerText.includes('First Synthetic')");assert.ok(latestCaseQuery.get('cursor'));assert.ok(latestCaseQuery.get('from'));await click('Previous page');await until("document.body.innerText.includes('First Synthetic') && !document.body.innerText.includes('Second Synthetic')");await click('Next page');await until("document.body.innerText.includes('Second Synthetic')");
   await input('input[type=search]','TWO');await until("!document.body.innerText.includes('First Synthetic') && document.body.innerText.includes('Second Synthetic')");
-  await click('Add a customer');await until("document.body.innerText.includes('Create a Process Hub customer')");
+  await click('Add a customer');await until("document.body.innerText.includes('Create a Process Hub customer')");await until("document.querySelector('.import-table tbody tr')?.innerText.includes('3')");await click('Preview');await until("document.body.innerText.includes('Archived Synthetic')");await click('Close preview');await click('Next page');await until("document.querySelector('.import-table tbody tr')?.innerText.includes('8')");await click('Previous page');await until("document.querySelector('.import-table tbody tr')?.innerText.includes('3')");assert.equal(await evaluate('location.pathname'),'/customers');await evaluate('history.back()');await until("location.pathname === '/cases' && !!document.querySelector('input[type=search]')");await evaluate('history.forward()');await until("location.pathname === '/customers' && document.body.innerText.includes('Create a Process Hub customer')");
   const field=async(label,value)=>evaluate(`(()=>{const lab=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()===${JSON.stringify(label)});const el=lab.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await field('Customer name','New Synthetic');await field('Mobile number','9999999999');await click('Create customer');await until("document.body.innerText.includes('New Synthetic')");await click('Close');
   await click('Add a customer');await until("document.body.innerText.includes('Import customers from Excel')");
   const workbook=path.join(profile,'synthetic.xlsx');await writeFile(workbook,'synthetic workbook bytes');
-  const doc=await call('DOM.getDocument');const fileNode=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type=file]'});await call('DOM.setFileInputFiles',{nodeId:fileNode.nodeId,files:[workbook]});
+  const doc=await call('DOM.getDocument');const fileNode=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type=file][accept^=\".xlsx\"]'});await call('DOM.setFileInputFiles',{nodeId:fileNode.nodeId,files:[workbook]});
   await click('Preview workbook');await until("document.body.innerText.includes('Excel Synthetic')");await evaluate('window.confirm=()=>true');await click('Confirm import');await until("document.body.innerText.includes('1 imported; 0 duplicates; 0 invalid.')");
   await click('Customer pipeline');await until("!!document.querySelector('input[type=search]')");await input('input[type=search]','');await until("document.body.innerText.includes('First Synthetic')");
-  for(const width of [1440,768,375]){await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await sleep(100);assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,`horizontal overflow at ${width}`);}
+  for(const width of [1440,768,375]){await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await sleep(100);assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'),true,`horizontal overflow at ${width}`);}
   expire=true;await click('Refresh');await until("document.body.innerText.includes('Session expired')");assert.equal(await evaluate('localStorage.length + sessionStorage.length'),0);assert.equal(await evaluate('(async()=> (await caches.keys()).length)()'),0);
   console.log('Browser smoke passed: synthetic identity, role menus, logout/expiry, storage, keyboard entry, pagination, customer creation, workbook confirmation and viewport overflow.');
 } finally {

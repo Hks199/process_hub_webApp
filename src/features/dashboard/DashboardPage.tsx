@@ -1,8 +1,9 @@
+import { workflowStages } from '../cases/stages';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Dashboard, Person, User } from '../../types/domain';
 import { formatPaise, label } from '../../utils/format';
 
-const reportOptions:Record<string,string[]>={status:['ADMIN_REVIEW','LOGIN_DONE','NAME_CHANGE','NAME_MODIFICATION_DONE','BANK_LOAN','DISBURSEMENT_SUBMITTED','DISBURSEMENT_REJECTED','DISBURSEMENT_DONE','SEND_TO_VENDOR','MATERIAL_NOT_AVAILABLE','MATERIAL_DISPATCHED','INSTALLATION_HOLD','INSTALLATION_IN_PROCESS','INSTALLATION_DONE','DCR_DONE','NET_METERING_IN_PROCESS','NET_METERING_DONE','GENERATION_METER_SENT_TO_OH','GENERATION_METER_INSTALLED','INSPECTION_DONE','GENERATION_METER_ON','SENT_FOR_SUBSIDY','SUBSIDY_IN_PROCESS','SUBSIDY_DONE'],department:['ADMIN','BANK','OPERATIONS','VENDOR','DISCOM'],installation:['HOLD','IN_PROCESS','DONE'],loan:['NOT_STARTED','DOCUMENT_PREPARATION','DOCUMENT_SENT_TO_BANK','LOAN_IN_PROCESS','LOAN_APPROVED','LOAN_REJECTED'],subsidy:['SENT','IN_PROCESS','DONE'],disbursement:['NONE','PARTIAL','FULL','PENDING']};
+const reportOptions:Record<string,string[]>={status:[...workflowStages],department:['ADMIN','BANK','OPERATIONS','VENDOR','DISCOM'],installation:['HOLD','IN_PROCESS','DONE'],loan:['NOT_STARTED','DOCUMENT_PREPARATION','DOCUMENT_SENT_TO_BANK','LOAN_IN_PROCESS','LOAN_APPROVED','LOAN_REJECTED'],subsidy:['SENT','IN_PROCESS','DONE'],disbursement:['NONE','PARTIAL','FULL','PENDING']};
 
 type Props = {
   user: User;

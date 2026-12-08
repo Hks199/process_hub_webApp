@@ -1,3 +1,5 @@
+import { PasswordInput } from '../../components/PasswordInput';
+
 type Props = {
   logo: string;
   identifier: string;
@@ -18,7 +20,7 @@ export function SignIn({ logo, identifier, password, error, message, busy, onIde
       <p>Sign in to manage your customer journey, from the first review to final subsidy.</p>
       <form onSubmit={event => { event.preventDefault(); onSubmit(); }}>
         <label>Email, mobile number or employee ID<input type="text" autoComplete="username" required value={identifier} onChange={event => onIdentifierChange(event.target.value)} /></label>
-        <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
+        <label>Password<PasswordInput visibilityLabel="password" autoComplete="current-password" required value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>

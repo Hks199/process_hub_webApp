@@ -22,3 +22,11 @@ export function navigationFor(role: string): readonly Entry[] {
 export function canNavigate(role: string, tab: Tab): boolean {
   return navigationFor(role).some(entry => entry.id === tab);
 }
+
+export function routeFor(tab: Tab): string { return `/${tab}`; }
+
+export function tabForRoute(pathname: string): Tab | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return 'cases';
+  return entries.find(entry => routeFor(entry.id) === path)?.id ?? null;
+}

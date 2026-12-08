@@ -1,34 +1,34 @@
-import type { Case } from '../../types/domain';
+import { useEffect, useState } from 'react';
+import { presetCaseDates, validateCaseDates, type CaseDateRange } from './dateFilter';
+import { stageCounts } from './stages';
+﻿import type { Case } from '../../types/domain';
 import { label } from '../../utils/format';
 
 type Props = {
-  cases: Case[];
-  search: string;
-  stage: string;
-  hasMore: boolean;
-  busy: boolean;
-  onSearch: (value: string) => void;
-  onStage: (value: string) => void;
-  onRefresh: () => void;
-  onLoadMore: () => void;
-  onOpen: (id: string) => void;
+  dateRange:CaseDateRange; onDateRange:(range:CaseDateRange)=>void;
+  cases: Case[]; search: string; stage: string; page: number; hasMore: boolean; busy: boolean;
+  onSearch: (value: string) => void; onStage: (value: string) => void; onRefresh: () => void;
+  onPrevious: () => void; onNext: () => void; onOpen: (id: string) => void;
 };
 
-export function CaseList({ cases, search, stage, hasMore, busy, onSearch, onStage, onRefresh, onLoadMore, onOpen }: Props) {
-  const filtered = cases.filter(item => [item.customer?.customerName, item.customer?.customerCode, item.customer?.mobileNumber]
-    .some(value => value?.toLowerCase().includes(search.trim().toLowerCase())) && (stage === 'ALL' || item.status === stage));
+export function CaseList({ dateRange, onDateRange, cases, search, stage, page, hasMore, busy, onSearch, onStage, onRefresh, onPrevious, onNext, onOpen }: Props) {
+  const [draft,setDraft]=useState(dateRange); const [dateError,setDateError]=useState('');
+  useEffect(()=>{setDraft(dateRange)},[dateRange]);
+  const query = search.trim().toLowerCase();
+  const filtered = cases.filter(item => (!query || [item.customer?.customerName, item.customer?.customerCode, item.customer?.mobileNumber]
+    .some(value => value?.toLowerCase().includes(query))) && (stage === 'ALL' || item.status === stage));
+  const stages = stageCounts(cases);
+  const filtersActive = !!search || stage !== 'ALL';
   return <>
-    <div className="metrics">
-      <div><small>YOUR WORKSPACE</small><strong>{cases.length}</strong><span>cases loaded</span></div>
-      <div><small>READY TO REVIEW</small><strong>{cases.filter(item => item.status === 'ADMIN_REVIEW').length}</strong><span>reviews loaded</span></div>
-      <div><small>OTHER STAGES</small><strong>{cases.filter(item => item.status !== 'ADMIN_REVIEW' && item.status !== 'SUBSIDY_DONE').length}</strong><span>other stages loaded</span></div>
-      <div><small>SUBSIDY COMPLETE</small><strong>{cases.filter(item => item.status === 'SUBSIDY_DONE').length}</strong><span>subsidy stages loaded</span></div>
-    </div>
-    <section>
-      <div className="section-head"><div><h2>Customer cases</h2><p>Choose a case to see its progress and available actions. Search filters the cases loaded so far.</p></div><button className="secondary" onClick={onRefresh} disabled={busy}>Refresh</button></div>
-      <div className="case-filters"><label>Search loaded cases<input type="search" placeholder="Name, customer code or phone" value={search} onChange={event => onSearch(event.target.value)} /></label><label>Stage<select value={stage} onChange={event => onStage(event.target.value)}><option value="ALL">All stages</option>{[...new Set(cases.map(item => item.status))].sort().map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label></div>
-      <div className="table"><div className="table-head"><span>CUSTOMER</span><span>CONTACT</span><span>CURRENT STAGE</span><span /></div>{filtered.map(item => <button className="case-row" key={item._id} onClick={() => onOpen(item._id)}><span><b>{item.customer?.customerName || 'Customer'}</b><small>{item.customer?.customerCode}</small></span><span>{item.customer?.mobileNumber || '—'}</span><span><i>{label(item.status)}</i></span><span>View</span></button>)}{!filtered.length && <p className="empty">{cases.length ? 'No loaded cases match your search.' : 'No cases are available for your role yet.'}</p>}</div>
-      {hasMore && <button className="secondary" disabled={busy} onClick={onLoadMore}>Load more cases</button>}
+    <section className="case-date-section"><div className="section-head"><div><h2>Case creation date</h2><p>Filter all visible cases by their creation date (UTC), before pagination.</p></div></div><div className="case-date-presets">{([['all','All dates'],['today','Today'],['week','Last 7 days'],['month','Last 30 days']] as const).map(([key,title])=><button key={key} type="button" className="secondary" disabled={busy} onClick={()=>{setDateError('');onDateRange(presetCaseDates(key))}}>{title}</button>)}</div><div className="case-date-inputs"><label>From date<input type="date" value={draft.from} onChange={e=>setDraft(old=>({...old,from:e.target.value}))}/></label><label>To date<input type="date" value={draft.to} onChange={e=>setDraft(old=>({...old,to:e.target.value}))}/></label><button className="secondary" disabled={busy} onClick={()=>{const error=validateCaseDates(draft);setDateError(error||'');if(!error)onDateRange(draft)}}>Apply dates</button></div>{dateError&&<p role="alert">{dateError}</p>}<p className="case-date-active">{dateRange.from||dateRange.to?`Showing cases created ${dateRange.from || 'any time'} through ${dateRange.to || 'now'} (UTC).`:'Showing cases from all creation dates.'}</p></section>
+    <div className="pipeline-summary-heading"><div><h2>Page overview</h2><p>Stage counts reflect only the {cases.length} cases on this page. Select a stage to filter this page.</p></div><span>PAGE {page + 1}</span></div>
+    <div className="stage-overview" aria-label="Workflow stages on this page">{stages.map(item => <button key={item.status} type="button" className={stage === item.status ? 'stage-tile stage-tile-active' : 'stage-tile'} aria-pressed={stage === item.status} disabled={busy} onClick={() => onStage(stage === item.status ? 'ALL' : item.status)}><span>{label(item.status)}</span><strong>{item.count}</strong></button>)}</div>
+    <section className="pipeline-section">
+      <div className="section-head pipeline-heading"><div><span className="pipeline-kicker">CASE MANAGEMENT</span><h2>Customer cases</h2><p>Open a case to review its details and available actions.</p></div><button className="secondary" onClick={onRefresh} disabled={busy}>Refresh</button></div>
+      <div className="case-filters"><label>Search this page<input type="search" placeholder="Name, customer code or phone" value={search} onChange={event => onSearch(event.target.value)} /></label><label>Stage<select value={stage} onChange={event => onStage(event.target.value)}><option value="ALL">All stages</option>{stages.map(({status}) => <option key={status} value={status}>{label(status)}</option>)}</select></label><button className="secondary pipeline-clear" disabled={busy || !filtersActive} onClick={() => {onSearch('');onStage('ALL')}}>Clear filters</button></div>
+      <div className="pipeline-results" role="status"><strong>{filtered.length} {filtered.length === 1 ? 'case' : 'cases'}</strong><span>shown on page {page + 1} · Search and stage filters apply to this page only.</span></div>
+      {filtered.length > 0 ? <div className="table pipeline-table"><table><thead><tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col">Current stage</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead><tbody>{filtered.map(item => <tr key={item._id}><td data-label="Customer"><strong>{item.customer?.customerName || 'Customer'}</strong><small>{item.customer?.customerCode || 'Code unavailable'}</small></td><td data-label="Contact">{item.customer?.mobileNumber || '—'}</td><td data-label="Current stage"><span className="pipeline-stage">{label(item.status)}</span></td><td className="pipeline-action"><button className="secondary" disabled={busy} aria-label={`Open ${item.customer?.customerName || 'customer'} case`} onClick={() => onOpen(item._id)}>View case</button></td></tr>)}</tbody></table></div> : <div className="pipeline-empty"><strong>{busy ? 'Loading cases…' : cases.length ? 'No matching cases on this page' : 'No cases on this page'}</strong><p>{busy ? 'Please wait.' : cases.length ? 'Try a different search or clear your filters.' : 'Refresh the list or check another page.'}</p>{!busy && filtersActive && <button className="secondary" onClick={() => {onSearch('');onStage('ALL')}}>Clear filters</button>}</div>}
+      <div className="pipeline-footer"><span>Page {page + 1} · {cases.length} {cases.length === 1 ? 'case' : 'cases'} loaded</span><nav className="inline" aria-label="Case pages"><button className="secondary" disabled={busy || page === 0} onClick={onPrevious}>Previous page</button><button className="secondary" disabled={busy || !hasMore} onClick={onNext}>Next page</button></nav></div>
     </section>
   </>;
 }
