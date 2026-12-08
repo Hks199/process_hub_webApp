@@ -1,0 +1,17 @@
+import { useState } from 'react';
+import { label } from '../../utils/format';
+
+export type CaseDocument = { _id: string; documentType: string; fileName?: string; verificationStatus: string; source?: string };
+type Attachment = { _id: string; kind: string; category?: string };
+type Props = { documents: CaseDocument[]; attachments: Attachment[]; canViewDocuments: boolean; canReview: boolean; busy: boolean; onOpenDocument: (document: CaseDocument) => void; onReview: (document: CaseDocument, decision: 'VERIFIED' | 'REJECTED', remark: string) => void; onOpenAttachment: (attachment: Attachment) => void };
+export function DocumentList({ documents, attachments, canViewDocuments, canReview, busy, onOpenDocument, onReview, onOpenAttachment }: Props) {
+  const [remarks,setRemarks]=useState<Record<string,string>>({});
+  const verified=documents.filter(document=>document.verificationStatus==='VERIFIED').length;
+  return <div className="case-doc-list">
+    {canViewDocuments && <><div className="case-doc-list-heading"><div><h4>Customer documents</h4><p>Review each document separately from customer details.</p></div><span className="case-doc-count">{verified} / {documents.length} verified</span></div>
+      {!documents.length ? <p className="case-doc-empty">No customer documents have been added yet.</p> : <div className="case-doc-grid">{documents.map(document=>{const status=document.verificationStatus || 'PENDING';return <article className="case-doc-card" key={document._id}><div className="case-doc-card-head"><div className="case-doc-icon" aria-hidden="true">?</div><div className="case-doc-title"><strong>{label(document.documentType)}</strong><span>{document.fileName || 'Document'}</span><small>{document.source==='LINK'?'Google Drive':document.source==='S3'?'Uploaded file':'Management document'}</small></div><span className={`case-doc-badge ${status==='VERIFIED'?'verified':status==='REJECTED'?'rejected':'pending'}`}>{label(status)}</span></div>{canReview && <label className="case-doc-remark">Review note (optional)<input maxLength={1000} disabled={busy} value={remarks[document._id]||''} onChange={event=>setRemarks(old=>({...old,[document._id]:event.target.value}))} placeholder="Add a note for this document"/></label>}<div className="case-doc-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>onOpenDocument(document)}>Open</button>{canReview && <><button type="button" className="secondary" disabled={busy} onClick={()=>onReview(document,'VERIFIED',remarks[document._id]||'')}>Verify</button><button type="button" className="secondary case-doc-reject" disabled={busy} onClick={()=>onReview(document,'REJECTED',remarks[document._id]||'')}>Reject</button></>}</div></article>})}</div>}
+    </>}
+    {attachments.length>0 && <div className="case-attachments"><div className="case-doc-list-heading"><div><h4>Case photos and attachments</h4><p>Files added during the case workflow.</p></div><span className="case-doc-count">{attachments.length}</span></div><div className="case-doc-grid">{attachments.map(attachment=><article className="case-doc-card case-attachment-card" key={attachment._id}><div><strong>{label(attachment.kind)}</strong>{attachment.category&&<small>{label(attachment.category)}</small>}</div><button type="button" className="secondary" disabled={busy} onClick={()=>onOpenAttachment(attachment)}>Open</button></article>)}</div></div>}
+    {!canViewDocuments && !attachments.length && <p className="case-doc-empty">No case photos or attachments are available to your role.</p>}
+  </div>;
+}

@@ -24,10 +24,11 @@ export async function request(path: string, token: string, options: RequestInit 
   const basePath = base.pathname.replace(/\/+$/, '');
   if (url.origin !== base.origin || !url.pathname.startsWith(`${basePath}/`) || url.hash) throw new Error('Invalid API request path');
   const headers = new Headers(options.headers);
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (token && token !== 'cookie-session') headers.set('Authorization', `Bearer ${token}`);
+  headers.set('X-Process-Hub-Request', '1');
   let response: Response;
   try {
-    response = await fetch(url.href, { ...options, headers, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+    response = await fetch(url.href, { ...options, headers, cache: 'no-store', credentials: 'include', redirect: 'error', referrerPolicy: 'no-referrer' });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new Error('Unable to reach the server. Check your connection and try again.');

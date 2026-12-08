@@ -15,7 +15,8 @@ test('transport sends bearer tokens and preserves backend errors', async () => {
     globalThis.fetch = async (_url, options) => {
       assert.equal(options.headers.get('Authorization'), 'Bearer test-token');
       assert.equal(options.cache, 'no-store');
-      assert.equal(options.credentials, 'omit');
+      assert.equal(options.credentials, 'include');
+      assert.equal(options.headers.get('X-Process-Hub-Request'), '1');
       assert.equal(options.redirect, 'error');
       return new Response(JSON.stringify({ error: 'Version conflict', requestId: 'request-123' }), {
         status: 409, headers: { 'content-type': 'application/json' },
