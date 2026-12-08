@@ -1,4 +1,5 @@
 export function label(value: string): string {
+  if (value === 'BANK_LOAN_DONE') return 'Online Bank Loan Form Filled';
   return value.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
 }
 
