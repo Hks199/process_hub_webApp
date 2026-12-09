@@ -8,8 +8,8 @@ export const workflowStages = [
   'GENERATION_METER_SENT_TO_OH','GENERATION_METER_INSTALLED','INSPECTION_DONE',
   'GENERATION_METER_ON','SENT_FOR_SUBSIDY','SUBSIDY_IN_PROCESS','SUBSIDY_DONE',
 ] as const;
-export function stageCounts(cases: readonly {status:string}[]): {status:string;count:number}[] {
-  const counts = new Map<string, number>(workflowStages.map(status => [status, 0]));
+export function stageCounts(cases: readonly {status:string}[], visibleStages: readonly string[] = workflowStages): {status:string;count:number}[] {
+  const counts = new Map<string, number>(visibleStages.map(status => [status, 0]));
   for (const item of cases) counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
   return Array.from(counts, ([status, count]) => ({ status, count }));
 }

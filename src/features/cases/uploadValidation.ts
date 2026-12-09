@@ -1,7 +1,16 @@
-export type UploadKind = 'INSTALLATION_PHOTO' | 'DCR_CERTIFICATE';
+export type UploadKind = 'INSTALLATION_PHOTO' | 'DCR_CERTIFICATE' | 'VENDOR_INVOICE';
+
+/** Some file pickers omit a MIME type; the server still checks the file signature. */
+export function uploadContentType(contentType:string, name:string):string {
+  const type=contentType.trim().toLowerCase();
+  if(type && type!=='application/octet-stream') return type;
+  const extension=name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf'} as Record<string,string>)[extension||'']||type;
+}
+
 
 export function validUpload(kind: UploadKind, contentType: string, size: number): boolean {
-  const allowed = ['image/jpeg', 'image/png', 'image/webp', ...(kind === 'DCR_CERTIFICATE' ? ['application/pdf'] : [])];
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', ...(kind !== 'INSTALLATION_PHOTO' ? ['application/pdf'] : [])];
   return allowed.includes(contentType) && size > 0 && size <= 10 * 1024 * 1024;
 }
 
@@ -13,4 +22,8 @@ export function registrationResultUnknown(status: number | undefined): boolean {
 export function removalMessage(cleanupPending: boolean, versionRefreshed: boolean): string {
   const cleanup = cleanupPending ? 'Storage cleanup needs administrator attention.' : 'Upload reservation removed.';
   return versionRefreshed ? cleanup : `${cleanup} Close and reopen the case before updating its stage.`;
+}
+
+export function uploadForStage(kind:string, stage:string):boolean {
+  return stage === 'INSTALLATION_DONE' ? kind === 'INSTALLATION_PHOTO' : stage === 'DCR_DONE' && ['DCR_CERTIFICATE','VENDOR_INVOICE'].includes(kind);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../services/http';
-import { registrationResultUnknown, removalMessage, validUpload, type UploadKind } from './uploadValidation';
+import { registrationResultUnknown, removalMessage, uploadContentType, validUpload, type UploadKind } from './uploadValidation';
 
 type Upload = { uploadId: string; key: string; kind: string; category?: string };
 type Props = {
@@ -28,8 +28,9 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
 
   async function send() {
     if (!file || inFlight.current || registrationUnknown) return;
-    if (!validUpload(kind, file.type, file.size)) {
-      setMessage('Choose a supported file between 1 byte and 10 MB.');
+    const contentType = uploadContentType(file.type, file.name);
+    if (!validUpload(kind, contentType, file.size)) {
+      setMessage(kind === 'INSTALLATION_PHOTO' ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : 'Choose a JPEG, PNG, WebP or PDF file no larger than 10 MB.');
       return;
     }
     inFlight.current = true;
@@ -42,7 +43,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
       if (!upload) {
         const response = await request(`/cases/${caseId}/uploads`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind, contentType: file.type, ...(kind === 'INSTALLATION_PHOTO' ? { category } : {}) }),
+          body: JSON.stringify({ kind, contentType, ...(kind === 'INSTALLATION_PHOTO' ? { category } : {}) }),
         });
         const result: { uploadId: string; key: string } = await response.json();
         if (!mounted.current) return;
@@ -54,7 +55,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
       controller.current = new AbortController();
       setCanCancel(true);
       await request(`/cases/${caseId}/uploads/${upload.uploadId}/content`, {
-        method: 'PUT', headers: { 'Content-Type': file.type }, body: file, signal: controller.current.signal,
+        method: 'PUT', headers: { 'Content-Type': contentType }, body: file, signal: controller.current.signal,
       });
       if (!mounted.current) return;
       await onConfirmed(upload);
@@ -62,7 +63,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
       setRegistration(null);
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
-      setMessage('File uploaded and scanned.');
+      setMessage('File uploaded.');
     } catch (error) {
       if (!mounted.current) return;
       if (reservation) {
@@ -111,8 +112,8 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
   }
 
   return <div>
-    <label>{kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : 'Installation photo'}
-      <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind === 'DCR_CERTIFICATE' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
+    <label>{kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : kind === 'VENDOR_INVOICE' ? 'Vendor invoice' : 'Installation photo'}
+      <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind !== 'INSTALLATION_PHOTO' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
     </label>
     {file && <p>{file.name}</p>}
     <button type="button" className="secondary" disabled={!file || working || registrationUnknown} onClick={() => void send()}>{registration ? 'Retry upload' : 'Upload file'}</button>
