@@ -1,4 +1,4 @@
-export type Tab = 'cases' | 'customers' | 'users' | 'settings' | 'dashboard' | 'master' | 'notifications' | 'profile';
+export type Tab = 'cases' | 'customers' | 'users' | 'dashboard' | 'master' | 'notifications' | 'profile' | 'queries';
 type Entry = { id: Tab; label: string; roles?: readonly string[] };
 
 const roles = new Set(['MD', 'PC', 'AH', 'AE', 'BH', 'BE', 'OH', 'OE', 'VDR', 'DISCOM']);
@@ -7,9 +7,9 @@ const entries: readonly Entry[] = [
   { id: 'cases', label: 'Customer pipeline' },
   { id: 'customers', label: 'Add a customer', roles: ['MD', 'PC', 'AH'] },
   { id: 'users', label: 'Team access', roles: ['MD'] },
-  { id: 'settings', label: 'Dynamic values', roles: ['MD'] },
   { id: 'dashboard', label: 'Dashboard & reports' },
   { id: 'master', label: 'Master data', roles: ['MD', 'PC'] },
+  { id: 'queries', label: 'Customer queries' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'profile', label: 'Profile' },
 ];
@@ -28,5 +28,6 @@ export function routeFor(tab: Tab): string { return `/${tab}`; }
 export function tabForRoute(pathname: string): Tab | null {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return 'cases';
+  if (path === '/settings') return 'master';
   return entries.find(entry => routeFor(entry.id) === path)?.id ?? null;
 }

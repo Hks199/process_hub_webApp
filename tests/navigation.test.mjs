@@ -5,7 +5,9 @@ import { createServer } from 'vite';
 test('role navigation and stale case action checks', async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   try {
-    const { canNavigate } = await server.ssrLoadModule('/src/app/navigation.ts');
+    const { canNavigate, navigationFor, tabForRoute } = await server.ssrLoadModule('/src/app/navigation.ts');
+    assert.equal(tabForRoute('/settings'), 'master');
+    assert.equal(navigationFor('MD').some(entry => entry.id === 'settings'), false);
     const { matchingActions } = await server.ssrLoadModule('/src/features/cases/actions.ts');
     for (const role of ['MD','PC','AH','AE','BH','BE','OH','OE','VDR','DISCOM']) {
       assert.equal(canNavigate(role, 'cases'), true);

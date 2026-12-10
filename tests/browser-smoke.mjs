@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createServer as viteServer } from 'vite';
 
 const roles=['MD','PC','AH','AE','BH','BE','OH','OE','VDR','DISCOM'];
+let syntheticQuery=null;let queryUnread=false;
 let expire=false; let latestCaseQuery; let customerVerified=false; let assignedAE=false; let documentReviewStatus='PENDING'; let documentReviewRemark='';
 const api=httpServer(async(req,res)=>{
   res.setHeader('Access-Control-Allow-Origin',req.headers.origin || 'http://127.0.0.1');res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Workbook-Sha256, X-Process-Hub-Web, X-Process-Hub-Request');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
@@ -30,6 +31,14 @@ const api=httpServer(async(req,res)=>{
     const cursor=new URL(req.url,'http://localhost').searchParams.get('cursor');
     return send(200,{items:[{_id:cursor?'case-2':'case-1',status:'ADMIN_REVIEW',customer:{customerName:cursor?'Second Synthetic':'First Synthetic',customerCode:cursor?'TWO':'ONE',mobileNumber:'9999999999'}}],nextCursor:cursor?null:'next'});
   }
+  if(['/cases/vendors','/cases/states'].includes(route))return send(200,[]);
+  if(route==='/queries/customers')return send(200,{items:[{caseId:'case-1',customer:{customerName:'First Synthetic',customerCode:'ONE'}}],nextCursor:null});
+  if(route==='/queries/recipients')return send(200,[{_id:'recipient-1',name:'Bank colleague',role:'BE'}]);
+  if(route==='/queries'&&req.method==='GET')return send(200,{items:syntheticQuery?[syntheticQuery]:[],nextCursor:null});
+  if(route==='/queries'&&req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);assert.equal(body.caseId,'case-1');assert.equal(body.recipientId,'recipient-1');syntheticQuery={_id:'query-test',caseId:'case-1',customerName:'First Synthetic',customerCode:'ONE',subject:body.subject,creator:'MD',creatorName:'Test MD',creatorRole:'MD',recipient:'recipient-1',recipientName:'Bank colleague',recipientRole:'BE',lastMessage:body.message,lastMessageAt:new Date().toISOString(),messages:[{_id:'message-1',sender:'MD',senderName:'Test MD',senderRole:'MD',text:body.message,createdAt:new Date().toISOString()}]};return send(201,{id:'query-test'});}
+  if(route==='/queries/query-test'&&req.method==='GET')return send(200,syntheticQuery);
+  if(route==='/queries/query-test/read'&&req.method==='POST'){queryUnread=false;res.writeHead(204).end();return;}
+  if(route==='/queries/query-test/replies'&&req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);syntheticQuery.messages.push({_id:'message-2',sender:'MD',senderName:'Test MD',senderRole:'MD',text:body.message,createdAt:new Date().toISOString()});queryUnread=true;return send(201,syntheticQuery);}
   if(route==='/customers'){const q=new URL(req.url,'http://localhost').searchParams.get('q');return send(200,q==='missing'?[]:[{_id:'customer-process',customerName:'Existing Process Customer',customerCode:'PH-TEST',mobileNumber:'9876543210',customerSource:'PROCESS',caseId:'case-new'}]);}
   if(route==='/process-customers'&&req.method==='POST')return send(201,{caseId:'case-new'});
   if(route==='/imports/customers/preview'&&req.method==='POST'){let bytes='';for await(const chunk of req)bytes+=chunk;assert.equal(bytes,'synthetic workbook bytes');return send(200,{sha256:'synthetic-sha',rows:[{row:2,customer:{customerName:'Excel Synthetic',mobileNumber:'9999999999'},documentTypes:['PAN'],errors:[],duplicate:false}]});}
@@ -43,8 +52,8 @@ const api=httpServer(async(req,res)=>{
   if(route==='/imports/customers/jobs/synthetic-import/preview')return send(200,{rows:[{row:2,customer:{customerName:'Archived Synthetic',mobileNumber:'9999999999'},documentTypes:['PAN'],errors:[],status:'IMPORTED'}]});
   if(route==='/imports/customers/jobs/page'){const q=new URL(req.url,'http://localhost').searchParams;const next=q.get('cursor');return send(200,{items:[{_id:next?'older-import':'synthetic-import',status:'COMPLETED',createdAt:'2026-01-01T00:00:00.000Z',imported:next?8:3,duplicate:1,invalid:2}],nextCursor:next?null:'next'});}
   if(route==='/users')return send(200,[{_id:'synthetic-user',name:'Synthetic Team Member',email:'team@example.test',role:'AE',isActive:true}]);
-  if(['/settings','/sessions'].includes(route))return send(200,[]);
-  if(route==='/notifications')return send(200,{items:[],hasMore:false});
+  if(['/settings','/sessions','/master-data'].includes(route))return send(200,[]);
+  if(route==='/notifications')return send(200,{items:queryUnread?[{id:'message-2',kind:'query',queryId:'query-test',caseId:'case-1',message:'Customer query: Test issue',createdAt:new Date().toISOString(),read:false}]:[],hasMore:false,unreadCount:queryUnread?1:0});
   if(route==='/dashboard')return send(200,{total:0,pendingFollowUps:0,overdueFollowUps:0,byStatus:[],stageAging:[]});
   return send(404,{error:'Not found'});
 });
@@ -118,8 +127,20 @@ try {
   await click('Preview workbook');await until("document.body.innerText.includes('Excel Synthetic')");await evaluate('window.confirm=()=>true');await click('Confirm import');await until("document.body.innerText.includes('1 imported; 0 duplicates; 0 invalid.')");
   await click('Customer pipeline');await until("!!document.querySelector('input[type=search]')");await input('input[type=search]','');await until("document.body.innerText.includes('First Synthetic')");
   for(const width of [1440,768,375]){await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await sleep(100);assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'),true,`horizontal overflow at ${width}`);}
+  await click('Customer queries');await until("document.body.innerText.includes('Customer queries') && document.body.innerText.includes('Start a query')");
+  for(const width of [1440,768,375]){await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await sleep(100);assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'),true,`query page overflow at ${width}`);}await call('Emulation.clearDeviceMetricsOverride');
+  await click('Start a query');await until("document.body.innerText.includes('Raise a query')");await writeFile('query-preview.png',Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  const setSelect=async(label,value)=>evaluate(`(()=>{const e=[...document.querySelectorAll('label')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)})).querySelector('select');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await setSelect('Customer','case-1');await setSelect('Send to role','BE');await until("[...document.querySelectorAll('option')].some(o=>o.textContent.includes('Bank colleague'))");await setSelect('Team member','recipient-1');await input('input[placeholder="What is your query about?"]','Test issue');
+  await evaluate("(()=>{const e=document.querySelector('textarea[placeholder=\"Share the details your teammate needs\"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Please review');e.dispatchEvent(new Event('input',{bubbles:true}))})()");await click('Send query');await until("document.body.innerText.includes('Please review') && location.search.includes('query-test')");
+  await evaluate("(()=>{const e=document.querySelector('textarea[placeholder=\"Write a reply...\"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Checking this');e.dispatchEvent(new Event('input',{bubbles:true}))})()");await click('Send reply');await until("document.body.innerText.includes('Checking this')");
+  await click('Notifications');await click('Refresh');await until("document.body.innerText.includes('Customer query: Test issue')");await click('Open query');await until("location.pathname==='/queries' && document.body.innerText.includes('Checking this')");
+  await click('Customer pipeline');await until("document.body.innerText.includes('First Synthetic')");
+  await click('Master data');await until("document.body.innerText.includes('Material names and units control the values accepted for case materials') && document.body.innerText.includes('Minimum installation photos')");assert.equal(await evaluate("document.body.innerText.includes('Dynamic values') || document.body.innerText.includes('material_names') || document.body.innerText.includes('material_units')"),false);
+  await evaluate("history.pushState(null,'','/settings');dispatchEvent(new PopStateEvent('popstate'))");await until("location.pathname==='/master' && document.body.innerText.includes('Minimum installation photos')");
+  await click('Customer pipeline');await until("document.body.innerText.includes('First Synthetic')");
   expire=true;await click('Refresh');await until("document.body.innerText.includes('Session expired')");assert.equal(await evaluate('localStorage.length + sessionStorage.length'),0);assert.equal(await evaluate('(async()=> (await caches.keys()).length)()'),0);
-  console.log('Browser smoke passed: synthetic identity, role menus, logout/expiry, storage, keyboard entry, pagination, customer creation, workbook confirmation and viewport overflow.');
+  console.log('Browser smoke passed: synthetic identity, role menus, logout/expiry, storage, keyboard entry, pagination, customer creation, workbook confirmation, customer queries, notifications and viewport overflow.');
 } finally {
   socket?.close();if(browser){browser.kill();await Promise.race([new Promise(resolve=>browser.once('exit',resolve)),sleep(3000)]);}
   await vite.close();await new Promise(resolve=>api.close(resolve));
