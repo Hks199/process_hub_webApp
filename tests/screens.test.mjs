@@ -15,17 +15,17 @@ test('role navigation, loaded-case search and limited notification copy render s
     assert.match(sidebar('MD'), /Team access/);
     assert.doesNotMatch(sidebar('AE'), /Team access|Add a customer/);
     const cases = [{ _id: '1', status: 'BANK_LOAN', customer: { customerName: '<script>bad</script>', customerCode: 'C1', mobileNumber: '123' } }];
-    const markup = renderToStaticMarkup(React.createElement(CaseList, { dateRange:{from:'',to:''}, onDateRange:noop, cases, search: 'C1', stage: 'ALL', page: 0, hasMore: true, busy: false, onSearch: noop, onStage: noop, onRefresh: noop, onPrevious: noop, onNext: noop, onOpen: noop }));
-    assert.match(markup, /Search this page/);
+    const markup = renderToStaticMarkup(React.createElement(CaseList, { dateRange:{from:'',to:''}, onDateRange:noop, states:[], vendors:[], stateFilter:'',vendorFilter:'',showVendorFilter:true,onState:noop,onVendor:noop,total:30,stageCounts:[],onApplyFilters:noop,cases, search: 'C1', stage: 'ALL', page: 0, hasMore: true, busy: false, onSearch: noop, onStage: noop, onRefresh: noop, onPrevious: noop, onNext: noop, onOpen: noop }));
+    assert.match(markup, /Search customers/);
     assert.match(markup, /Next page/);
     assert.match(markup, /&lt;script&gt;bad&lt;\/script&gt;/);
     assert.doesNotMatch(markup, /<script>/);
     assert.match(markup, /Clear filters/);
-    assert.match(markup, /Page overview/);
-    const missingCustomer = renderToStaticMarkup(React.createElement(CaseList, { dateRange:{from:'',to:''}, onDateRange:noop, cases: [{_id:'2',status:'BANK_LOAN',customer:null}], search:'', stage:'ALL', page:0, hasMore:false, busy:false, onSearch:noop, onStage:noop, onRefresh:noop, onPrevious:noop, onNext:noop, onOpen:noop }));
+    assert.match(markup, /Workflow overview/);
+    const missingCustomer = renderToStaticMarkup(React.createElement(CaseList, { dateRange:{from:'',to:''}, onDateRange:noop, states:[], vendors:[], stateFilter:'',vendorFilter:'',showVendorFilter:true,onState:noop,onVendor:noop,total:30,stageCounts:[],onApplyFilters:noop,cases: [{_id:'2',status:'BANK_LOAN',customer:null}], search:'', stage:'ALL', page:0, hasMore:false, busy:false, onSearch:noop, onStage:noop, onRefresh:noop, onPrevious:noop, onNext:noop, onOpen:noop }));
     assert.match(missingCustomer, /Code unavailable/);
 
     const notifications = renderToStaticMarkup(React.createElement(NotificationList, { notifications: [], hasMore: true, onRefresh: noop, onOpen: noop }));
-    assert.match(notifications, /most recent 100 notifications/);
+    assert.match(notifications, /up to 100 notifications/);
   } finally { await server.close(); }
 });
