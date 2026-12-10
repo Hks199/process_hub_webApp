@@ -112,7 +112,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
   }
 
   return <div>
-    <label>{kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : kind === 'VENDOR_INVOICE' ? 'Vendor invoice' : 'Installation photo'}
+    <label>{kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : kind === 'VENDOR_INVOICE' ? 'Vendor invoice' : kind === 'METER_PAYMENT_RECEIPT' ? 'Meter payment receipt (optional)' : 'Installation photo'}
       <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind !== 'INSTALLATION_PHOTO' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
     </label>
     {file && <p>{file.name}</p>}
