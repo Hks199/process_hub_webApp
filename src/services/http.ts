@@ -7,7 +7,13 @@ export function normalizeApiUrl(value: string, production: boolean, browserOrigi
   return url.origin + path;
 }
 
-export const API = normalizeApiUrl(import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1', import.meta.env.PROD);
+export function resolveApiUrl(configured: string | undefined, production: boolean, browserOrigin = typeof window === 'undefined' ? undefined : window.location.origin): string {
+  // The Vercel proxy keeps the browser's strict session cookie first-party.
+  const value = production && browserOrigin === 'https://processhubwebapp.vercel.app' ? '/api/v1' : configured || 'http://localhost:5001/api/v1';
+  return normalizeApiUrl(value, production, browserOrigin);
+}
+
+export const API = resolveApiUrl(import.meta.env.VITE_API_URL, import.meta.env.PROD);
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly requestId?: string, readonly requestPath?: string) {

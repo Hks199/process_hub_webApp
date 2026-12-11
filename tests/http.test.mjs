@@ -6,9 +6,11 @@ test('transport sends bearer tokens and preserves backend errors', async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   const originalFetch = globalThis.fetch;
   try {
-    const { request, ApiError, normalizeApiUrl } = await server.ssrLoadModule('/src/services/http.ts');
+    const { request, ApiError, normalizeApiUrl, resolveApiUrl } = await server.ssrLoadModule('/src/services/http.ts');
     assert.equal(normalizeApiUrl('https://api.example.com/api/', true), 'https://api.example.com/api/v1');
     assert.equal(normalizeApiUrl('/api/v1', true, 'https://web.example.com'), 'https://web.example.com/api/v1');
+    assert.equal(resolveApiUrl('https://processhubmanagement.sunvika.in/api', true, 'https://processhubwebapp.vercel.app'), 'https://processhubwebapp.vercel.app/api/v1');
+    assert.equal(resolveApiUrl('https://api.example.com/api', true, 'https://other.example.com'), 'https://api.example.com/api/v1');
     assert.throws(() => normalizeApiUrl('//other.example.com/api', true, 'https://web.example.com'), /Invalid/);
     assert.throws(() => normalizeApiUrl('http://api.example.com/api', true), /HTTPS/);
     assert.throws(() => normalizeApiUrl('https://user:secret@api.example.com/api', true), /Invalid/);
