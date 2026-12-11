@@ -1,5 +1,6 @@
-export function normalizeApiUrl(value: string, production: boolean): string {
-  const url = new URL(value);
+export function normalizeApiUrl(value: string, production: boolean, browserOrigin = typeof window === 'undefined' ? undefined : window.location.origin): string {
+  if (value.startsWith('//')) throw new Error('Invalid API URL configuration');
+  const url = new URL(value, browserOrigin);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Invalid API URL configuration');
   if (production && url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('The deployed API URL must use HTTPS');
   const path = url.pathname.replace(/\/+$/, '').replace(/\/api$/, '/api/v1');

@@ -8,6 +8,8 @@ test('transport sends bearer tokens and preserves backend errors', async () => {
   try {
     const { request, ApiError, normalizeApiUrl } = await server.ssrLoadModule('/src/services/http.ts');
     assert.equal(normalizeApiUrl('https://api.example.com/api/', true), 'https://api.example.com/api/v1');
+    assert.equal(normalizeApiUrl('/api/v1', true, 'https://web.example.com'), 'https://web.example.com/api/v1');
+    assert.throws(() => normalizeApiUrl('//other.example.com/api', true, 'https://web.example.com'), /Invalid/);
     assert.throws(() => normalizeApiUrl('http://api.example.com/api', true), /HTTPS/);
     assert.throws(() => normalizeApiUrl('https://user:secret@api.example.com/api', true), /Invalid/);
     await assert.rejects(request('//other.example.com/path', 'test-token'), /Invalid API request path/);
