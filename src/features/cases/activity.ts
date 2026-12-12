@@ -1,3 +1,4 @@
+import { roleLabel } from '../../utils/format';
 export type ActivityRecord = { kind: string; actor?: { name?: string; role?: string } | string | null; actorName?: string; actorRole?: string; before?: unknown; after?: unknown };
 export type ActivityField = { label: string; value: string };
 const objectId = /^[a-fA-F0-9]{24}$/;
@@ -26,7 +27,7 @@ export function activityActor(entry: ActivityRecord): string {
   const liveName = typeof entry.actor === 'string' ? entry.actor : actor?.name;
   const name = (entry.actorName?.trim() ? safeText(entry.actorName) : null) || (typeof liveName === 'string' && liveName.trim() ? safeText(liveName) : null) || 'Unknown user';
   const role = (entry.actorRole?.trim() ? safeText(entry.actorRole) : null) || (typeof actor?.role === 'string' && actor.role.trim() ? safeText(actor.role) : null);
-  return role ? `${name} (${role})` : name;
+  return role ? `${name} (${roleLabel(role)})` : name;
 }
 export function activityFields(value: unknown): ActivityField[] {
   const fields: ActivityField[] = [];
@@ -49,7 +50,7 @@ export function activityFields(value: unknown): ActivityField[] {
 export function assignmentFields(entry: ActivityRecord): ActivityField[] | null {
   if (entry.kind !== 'ASSIGNMENT') return null;
   const before = record(entry.before), after = record(entry.after);
-  const role = safeText(after?.role) || safeText(before?.role) || 'team member';
+  const role = roleLabel(safeText(after?.role) || safeText(before?.role) || 'team member');
   const name = (value: Record<string, unknown> | null) => (typeof value?.userName === 'string' && value.userName.trim() ? safeText(value.userName) : null) || (value?.userId ? 'Unknown user' : 'Unassigned');
   return [{ label: `Previous ${role}`, value: name(before) }, { label: `Assigned ${role}`, value: name(after) }];
 }

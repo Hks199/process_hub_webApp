@@ -1,3 +1,4 @@
+import { roleLabel } from '../utils/format';
 ﻿import type { User } from '../types/domain';
 import { navigationFor, type Tab } from '../app/navigation';
 
@@ -9,6 +10,6 @@ export function Sidebar({ unreadNotifications, logo, user, tab, onNavigate, onLo
     <div className="brand"><img src={logo} alt="Sunvika" /><span className="brand-label">Process Hub</span></div>
     <div className="nav-label">WORKSPACE <span> / </span> OVERVIEW</div>
     <nav aria-label="Workspace">{items.map(item => <button key={item.id} className={tab === item.id ? 'nav active' : 'nav'} aria-current={tab === item.id ? 'page' : undefined} onClick={() => onNavigate(item.id)}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={icons[item.id]}/></svg><span>{item.label}</span>{item.id==='notifications'&&unreadNotifications>0&&<span className="notification-badge" aria-label={`${unreadNotifications} unread notifications`}>{unreadNotifications}</span>}</button>)}</nav>
-    <div className="profile"><div className="profile-avatar" aria-hidden="true">{user.name[0]?.toUpperCase()}</div><div className="profile-identity"><b>{user.name}</b><small>{user.role}</small></div><button className="text-btn" onClick={onLogout}>Sign out</button></div>
+    <div className="profile"><div className="profile-avatar" aria-hidden="true">{user.name[0]?.toUpperCase()}</div><div className="profile-identity"><b>{user.name}</b><small>{roleLabel(user.role)}</small></div><button className="text-btn" onClick={onLogout}>Sign out</button></div>
   </aside>;
 }
