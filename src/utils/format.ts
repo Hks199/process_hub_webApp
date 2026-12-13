@@ -6,7 +6,7 @@ const roleNames: Record<string, string> = {
 export const roleLabel = (role: string): string => roleNames[role] ?? role;
 export function label(value: string): string {
   if (roleNames[value]) return roleNames[value];
-  if (value === 'BANK_LOAN_DONE') return 'Online Bank Loan Form Filled';
+  if (value === 'BANK_LOAN_DONE') return 'Bank Loan Online Done';
   return value.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
 }
 
