@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-type Props = { children: ReactNode; onClose: () => void };
+type Props = { children: ReactNode; onClose: () => void; label?: string };
 
-export function CaseDialog({ children, onClose }: Props) {
+export function CaseDialog({ children, onClose, label = 'Customer case' }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -22,5 +22,5 @@ export function CaseDialog({ children, onClose }: Props) {
     document.addEventListener('keydown', handleKey);
     return () => { document.removeEventListener('keydown', handleKey); if (previous?.isConnected) previous.focus(); };
   }, []);
-  return <div className="overlay" onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div ref={dialog} tabIndex={-1} className="drawer" role="dialog" aria-modal="true" aria-label="Customer case">{children}</div></div>;
+  return <div className="overlay" onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div ref={dialog} tabIndex={-1} className="drawer" role="dialog" aria-modal="true" aria-label={label}>{children}</div></div>;
 }
