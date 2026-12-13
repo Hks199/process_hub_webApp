@@ -3,7 +3,7 @@ type ScopedActivity = { kind: string; fromStatus?: string; toStatus?: string; ac
 /** This is a display filter; authorization and audit records remain on the server. */
 export function roleActivity<T extends ScopedActivity>(history: readonly T[], role: string, stages: readonly string[] = []): T[] {
   if (role === 'MD' || role === 'PC') return [...history];
-  const relatedRoles = role === 'BH' || role === 'DISCOM' ? new Set(['BH', 'DISCOM']) : new Set([role]);
+  const relatedRoles = role === 'OH' || role === 'AOH' ? new Set(['OH', 'AOH']) : role === 'BH' || role === 'ABDH' || role === 'DISCOM' ? new Set(['BH', 'ABDH', 'DISCOM']) : new Set([role]);
   const relevantStages = new Set(stages);
   let currentStage: string | undefined;
   return history.filter(entry => {

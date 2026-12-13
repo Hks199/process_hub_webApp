@@ -10,12 +10,12 @@ export function DisbursementDetails({ item }: { item: Case }) {
   if (!summary) return null;
   const pending = item.pendingDisbursement;
   const entries = [
-    ...(pending ? [{ payment: pending, status: 'Awaiting BH verification' }] : []),
+    ...(pending ? [{ payment: pending, status: 'Awaiting BDH verification' }] : []),
     ...(item.disbursements || []).map(payment => ({ payment, status: 'Verified' })),
     ...(item.rejectedDisbursements || []).map(payment => ({ payment, status: 'Rejected' }))
   ];
   return <section className="status"><h3>Loan disbursement</h3>
-    <p>{summary.pendingPaise > 0 ? 'Awaiting BH verification' : label(summary.disbursementStatus)}</p>
+    <p>{summary.pendingPaise > 0 ? 'Awaiting BDH verification' : label(summary.disbursementStatus)}</p>
     {summary.sanctionedPaise > 0 ? <><p>Sanctioned loan: ₹{formatPaise(summary.sanctionedPaise)} · Verified: ₹{formatPaise(summary.verifiedPaise)} · Awaiting verification: ₹{formatPaise(summary.pendingPaise)}</p>
       <p>Outstanding balance: ₹{formatPaise(summary.remainingPaise)} (includes the amount awaiting verification) · Available to submit: ₹{formatPaise(summary.availablePaise)}</p></> : <p>No sanctioned loan has been recorded yet.</p>}
     <h4>Disbursement records</h4>

@@ -6,7 +6,7 @@ export const workflowStages = [
   'MATERIAL_NOT_AVAILABLE','MATERIAL_DISPATCHED','INSTALLATION_HOLD','INSTALLATION_IN_PROCESS',
   'INSTALLATION_DONE','DCR_DONE','NET_METERING_IN_PROCESS','NET_METERING_DONE',
   'GENERATION_METER_SENT_TO_OH','GENERATION_METER_INSTALLED','INSPECTION_DONE',
-  'GENERATION_METER_ON','SENT_FOR_SUBSIDY','SUBSIDY_IN_PROCESS','SUBSIDY_DONE',
+  'GENERATION_METER_ON',
 ] as const;
 export function stageCounts(cases: readonly {status:string}[], visibleStages: readonly string[] = workflowStages): {status:string;count:number}[] {
   const counts = new Map<string, number>(visibleStages.map(status => [status, 0]));

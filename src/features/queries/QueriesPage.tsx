@@ -5,7 +5,7 @@ type Thread={_id:string;caseId:string;customerName:string;customerCode:string;su
 type CustomerOption={caseId:string;customer:{customerName?:string;customerCode?:string}|null};
 type Recipient={_id:string;name:string;role:string};
 type Props={userId:string;api:(path:string,options?:RequestInit)=>Promise<any>;onRead:()=>Promise<void>};
-const roles=['MD','PC','AH','AE','BH','BE','OH','OE','VDR','DISCOM','CP','RM'];
+const roles=['MD','PC','AH','AE','BH', 'ABDH','BE','OH', 'AOH','OE','VDR','CP','RM','ACCOUNTANT'];
 export function QueriesPage({userId,api,onRead}:Props){
  const [threads,setThreads]=useState<Thread[]>([]),[next,setNext]=useState<string|null>(null),[selected,setSelected]=useState<Thread|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[composing,setComposing]=useState(false);
  const [query,setQuery]=useState(''),[applied,setApplied]=useState(''),[customers,setCustomers]=useState<CustomerOption[]>([]),[customerNext,setCustomerNext]=useState<string|null>(null),[caseId,setCaseId]=useState(''),[role,setRole]=useState(''),[recipients,setRecipients]=useState<Recipient[]>([]),[recipientId,setRecipientId]=useState(''),[subject,setSubject]=useState(''),[message,setMessage]=useState(''),[reply,setReply]=useState('');
