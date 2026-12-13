@@ -1,7 +1,7 @@
 export type Tab = 'cases' | 'customers' | 'users' | 'dashboard' | 'master' | 'notifications' | 'profile' | 'queries';
 type Entry = { id: Tab; label: string; roles?: readonly string[] };
 
-const roles = new Set(['MD', 'PC', 'AH', 'AE', 'BH', 'BE', 'OH', 'OE', 'VDR', 'DISCOM']);
+const roles = new Set(['MD', 'PC', 'AH', 'AE', 'BH', 'BE', 'OH', 'OE', 'VDR', 'DISCOM', 'CP', 'RM']);
 
 const entries: readonly Entry[] = [
   { id: 'cases', label: 'Customer pipeline' },
