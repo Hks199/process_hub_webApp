@@ -277,3 +277,7 @@ div.table { display:block; max-width:100%; overflow-x:auto; }
 }
 
 .case-nav button{background:#f0f3fa;color:#34466e;border:1px solid #dce3f1;border-radius:10px;padding:10px 15px;font-size:14px}.case-nav button.active{background:#101b55;border-color:#101b55;color:#fff;box-shadow:0 4px 12px #101b5526}.case-nav button:focus-visible{outline:3px solid #ff941f;outline-offset:2px}.case-panel{padding-top:20px}.case-panel[hidden]{display:none}
+
+.department-switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 20px;padding:12px 15px;border:1px solid #e1e7f2;border-radius:13px;background:#fff}.department-switch span{font-size:11px;letter-spacing:.12em;font-weight:800;color:#687596;margin-right:6px}.department-switch button{background:#eef2f9;color:#26375c;padding:9px 20px;border:1px solid transparent}.department-switch button.active{background:#14265a;color:white;box-shadow:0 3px 10px #14265a30}.department-switch button:focus-visible{outline:3px solid #ff941f;outline-offset:2px}
+
+.login-stage-backdrop{position:fixed;inset:0;z-index:1000;background:#10163699;display:grid;place-items:center;padding:20px}.login-stage-dialog{background:white;border-radius:16px;padding:26px;width:min(100%,540px);max-height:90vh;overflow:auto;box-shadow:0 20px 65px #080e343f}.login-stage-dialog label{margin:16px 0}.login-stage-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}

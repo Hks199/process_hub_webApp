@@ -5,6 +5,14 @@ const roleNames: Record<string, string> = {
 };
 export const roleLabel = (role: string): string => roleNames[role] ?? role;
 export function label(value: string): string {
+  if (value === 'BANK_LOAN_DONE_WITH_NAME_CORRECTION') return 'Bank Loan Online Done With Name Correction';
+  if (value === 'CORRECTION_DOCUMENT_REQUIRED') return 'Document Required';
+  if (value === 'CORRECTION_DOCUMENT_PROVIDED') return 'Document Provided';
+  if (value === 'NAME_DOCUMENT_SUBMITTED_TO_DISCOM') return 'Submitted to DISCOM';
+  if (value === 'NAME_DOCUMENT_REQUIRED') return 'Document Required';
+  if (value === 'NAME_DOCUMENT_PROVIDED') return 'Document Provided';
+  if (value === 'NAME_CHANGE_IN_PROCESS') return 'Name Change in Progress';
+  if (value === 'NAME_MODIFICATION_DONE') return 'Name Changes Done';
   if (value === 'DISCOM') return 'Discom';
   if (roleNames[value]) return roleNames[value];
   if (value === 'BANK_LOAN_DONE') return 'Bank Loan Online Done';

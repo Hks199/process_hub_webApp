@@ -1,4 +1,4 @@
-export type UploadKind = 'INSTALLATION_PHOTO' | 'DCR_CERTIFICATE' | 'VENDOR_INVOICE' | 'METER_PAYMENT_RECEIPT';
+export type UploadKind = 'INSTALLATION_PHOTO' | 'DCR_CERTIFICATE' | 'VENDOR_INVOICE' | 'METER_PAYMENT_RECEIPT' | 'LOGIN_CERTIFICATE' | 'NAME_CHANGE_PROOF' | 'NAME_REQUESTED_DOCUMENT';
 
 /** Some file pickers omit a MIME type; the server still checks the file signature. */
 export function uploadContentType(contentType:string, name:string):string {
@@ -25,5 +25,5 @@ export function removalMessage(cleanupPending: boolean, versionRefreshed: boolea
 }
 
 export function uploadForStage(kind:string, stage:string):boolean {
-  return stage === 'INSTALLATION_DONE' ? kind === 'INSTALLATION_PHOTO' : stage === 'DCR_DONE' && ['DCR_CERTIFICATE','VENDOR_INVOICE','METER_PAYMENT_RECEIPT'].includes(kind);
+  return stage === 'NAME_MODIFICATION_DONE' ? kind === 'NAME_CHANGE_PROOF' : ['NAME_DOCUMENT_PROVIDED','CORRECTION_DOCUMENT_PROVIDED'].includes(stage) ? kind === 'NAME_REQUESTED_DOCUMENT' : stage === 'LOGIN_DONE' ? kind === 'LOGIN_CERTIFICATE' : stage === 'INSTALLATION_DONE' ? kind === 'INSTALLATION_PHOTO' : stage === 'DCR_DONE' && ['DCR_CERTIFICATE','VENDOR_INVOICE','METER_PAYMENT_RECEIPT'].includes(kind);
 }
