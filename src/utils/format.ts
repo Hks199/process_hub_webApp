@@ -5,6 +5,8 @@ const roleNames: Record<string, string> = {
 };
 export const roleLabel = (role: string): string => roleNames[role] ?? role;
 export function label(value: string): string {
+  if (value === 'DOCUMENT_SUBMITTED_TO_BANK') return 'Bank File Submitted';
+  if (value === 'PHS_DONE') return 'PHS Done (Physical House Survey)';
   if (value === 'BANK_LOAN_DONE_WITH_NAME_CORRECTION') return 'Bank Loan Online Done With Name Correction';
   if (value === 'CORRECTION_DOCUMENT_REQUIRED') return 'Document Required';
   if (value === 'CORRECTION_DOCUMENT_PROVIDED') return 'Document Provided';
