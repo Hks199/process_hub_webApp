@@ -275,3 +275,5 @@ div.table { display:block; max-width:100%; overflow-x:auto; }
 @media (prefers-reduced-motion: reduce) {
   .content section:has(input, select, textarea), .content form, .login-card form, .overlay .drawer, .customer-team-menu, details[open] > .customer-document-grid { animation: none !important; }
 }
+
+.case-nav button{background:#f0f3fa;color:#34466e;border:1px solid #dce3f1;border-radius:10px;padding:10px 15px;font-size:14px}.case-nav button.active{background:#101b55;border-color:#101b55;color:#fff;box-shadow:0 4px 12px #101b5526}.case-nav button:focus-visible{outline:3px solid #ff941f;outline-offset:2px}.case-panel{padding-top:20px}.case-panel[hidden]{display:none}
