@@ -1,0 +1,46 @@
+.disbursement { background:#fff; border:1px solid #dfe8f0; border-radius:18px; padding:clamp(18px,3vw,26px); margin:18px 0; box-shadow:0 10px 32px rgba(32,65,95,.06); }
+.disbursement-header,.disbursement-records-header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; }
+.disbursement-kicker { color:#bd681f; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.disbursement h3 { color:#183654; font-size:22px; margin:5px 0 0; }
+.disbursement-header p,.disbursement-records-header p { color:#6b7f91; font-size:13px; margin:5px 0 0; }
+.disbursement-status,.disbursement-records-header > span { color:#285f80; background:#eaf4fb; border-radius:999px; padding:8px 12px; font-size:11px; font-weight:750; }
+.disbursement-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:20px; }
+.disbursement-metric { background:#f5f9fc; border:1px solid #e3edf4; border-radius:12px; padding:14px; min-width:0; }
+.disbursement-metric span,.disbursement-metric strong { display:block; }
+.disbursement-metric span { color:#687f94; font-size:12px; }
+.disbursement-metric strong { color:#183c5b; font-size:18px; margin-top:7px; overflow-wrap:anywhere; }
+.disbursement-note { color:#708294; font-size:12px; margin:10px 0 0; }
+.disbursement-records-header { align-items:center; border-top:1px solid #eaf0f5; margin-top:22px; padding-top:20px; }
+.disbursement-records-header h4 { margin:0; color:#203f5e; font-size:16px; }
+.disbursement-records-header > span { background:#eef3f8; color:#526f88; }
+.disbursement-records { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:14px; }
+.disbursement-record { border:1px solid #e2eaf1; border-radius:13px; padding:16px; min-width:0; }
+.disbursement-record-header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; }
+.disbursement-record-header > div > span,.disbursement-record-header > div > strong { display:block; }
+.disbursement-record-header > div > span { color:#7890a3; font-size:10px; font-weight:800; letter-spacing:.08em; }
+.disbursement-record-header > div > strong { color:#173a59; font-size:19px; margin-top:5px; }
+.disbursement-badge { border-radius:999px; padding:6px 9px; font-size:11px; font-weight:750; }
+.disbursement-badge.verified { color:#18704d; background:#e4f6ed; }.disbursement-badge.pending { color:#89530d; background:#fff2da; }.disbursement-badge.rejected { color:#a63e41; background:#fff0ef; }
+.disbursement-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:13px; border-top:1px solid #edf2f6; padding-top:14px; margin:14px 0 0; }
+.disbursement-details dt { color:#788d9f; font-size:11px; }.disbursement-details dd { color:#294a65; font-size:13px; font-weight:650; margin:5px 0 0; overflow-wrap:anywhere; }
+.disbursement-reason { background:#fff5f3; border-radius:9px; color:#874244; font-size:12px; padding:10px; overflow-wrap:anywhere; }.disbursement-reason strong { display:block; margin-bottom:4px; }
+.disbursement-empty { color:#708294; background:#f8fafc; border:1px dashed #dce6ee; padding:15px; border-radius:10px; margin-top:14px; }
+
+.vendor-disbursement { background:#fff; border:1px solid #dfeaf2; border-radius:18px; padding:clamp(18px,3vw,26px); margin:18px 0; box-shadow:0 10px 32px rgba(32,65,95,.06); }
+.vendor-disbursement-header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; }
+.vendor-disbursement-kicker { color:#bd681f; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.vendor-disbursement h3 { color:#173955; font-size:21px; margin:6px 0 0; }
+.vendor-disbursement-header p { color:#6e8294; font-size:13px; margin:5px 0 0; }
+.vendor-disbursement-count { color:#376a88; background:#edf5fa; padding:8px 12px; border-radius:999px; font-size:11px; font-weight:750; }
+.vendor-disbursement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:18px; }
+.vendor-disbursement-empty { color:#6e8294; background:#f7fafc; border:1px dashed #dce6ee; padding:16px; margin:18px 0 0; border-radius:10px; }
+.vendor-payment { border:1px solid #dce9ed; border-radius:14px; background:#fbfdfd; padding:17px; min-width:0; }
+.vendor-payment-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; }
+.vendor-payment-label,.vendor-payment-head strong,.vendor-payment-utr strong { display:block; }
+.vendor-payment-label,.vendor-payment-dates dt { color:#738b9b; font-size:10px; font-weight:800; letter-spacing:.06em; }
+.vendor-payment-head strong { color:#153e59; font-size:22px; margin-top:5px; overflow-wrap:anywhere; }
+.vendor-payment-badge { color:#18704d; background:#e3f6ea; border-radius:999px; padding:7px 10px; font-size:11px; font-weight:800; }
+.vendor-payment-utr { background:#f0f6f8; border-radius:10px; padding:11px; margin-top:15px; }
+.vendor-payment-utr strong { color:#254c61; font-size:14px; margin-top:5px; overflow-wrap:anywhere; }
+.vendor-payment-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:12px; margin:15px 0 0; }
+.vendor-payment-dates dd { color:#35556a; font-size:13px; font-weight:700; margin:5px 0 0; }
