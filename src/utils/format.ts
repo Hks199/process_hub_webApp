@@ -5,9 +5,11 @@ const roleNames: Record<string, string> = {
 };
 export const roleLabel = (role: string): string => roleNames[role] ?? role;
 export function label(value: string): string {
+  if (value === 'DIGITAL_APPROVAL_LETTER_AND_QUOTATION') return 'Digital Approval Letter';
   if (value === 'SEND_TO_VENDOR') return 'Process for Dispatch';
   if (value === 'DOCUMENT_SUBMITTED_TO_BANK') return 'Bank File Submitted';
   if (value === 'PHS_DONE') return 'PHS Done (Physical House Survey)';
+  if (value === 'LOAN_SANCTION_DONE') return 'Loan Sanctioned';
   if (value === 'BANK_LOAN_DONE_WITH_NAME_CORRECTION') return 'Bank Loan Online Done With Name Correction';
   if (value === 'CORRECTION_DOCUMENT_REQUIRED') return 'Document Required';
   if (value === 'CORRECTION_DOCUMENT_PROVIDED') return 'Document Provided';

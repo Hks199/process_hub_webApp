@@ -1,4 +1,4 @@
-export type CaseActions = { caseId: string; status: string; version: number; availableTransitions: string[]; currentDepartments: string[]; responsibleRoles: string[] };
+export type CaseActions = { caseId: string; status: string; version: number; availableTransitions: string[]; assignmentIssue?: 'BANK_ASSIGNMENT_REQUIRED' | 'BANK_ASSIGNED_TO_OTHER'; currentDepartments: string[]; responsibleRoles: string[] };
 
 /** Only show transitions present in both current backend responses. */
 export function matchingActions(caseId: string, status: string, version: number | undefined, caseTransitions: string[], actions: CaseActions): CaseActions | null {
