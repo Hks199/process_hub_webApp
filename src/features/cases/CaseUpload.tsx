@@ -30,7 +30,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
     if (!file || inFlight.current || registrationUnknown) return;
     const contentType = uploadContentType(file.type, file.name);
     if (!validUpload(kind, contentType, file.size)) {
-      setMessage(kind === 'INSTALLATION_PHOTO' ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : 'Choose a JPEG, PNG, WebP or PDF file no larger than 10 MB.');
+      setMessage(kind === 'UNLOADING_VIDEO' ? 'Choose an MP4 or MOV video no larger than 50 MB.' : ['UNLOADED_MATERIAL_PHOTO','UNLOADED_SITE_PHOTO'].includes(kind) ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : kind === 'INSTALLATION_PHOTO' ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : 'Choose a JPEG, PNG, WebP or PDF file no larger than 10 MB.');
       return;
     }
     inFlight.current = true;
@@ -112,8 +112,8 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
   }
 
   return <div>
-    <label>{kind === 'PANEL_SERIAL_PROOF' ? 'Panel serial number file (required)' : kind === 'INVERTER_SERIAL_PROOF' ? 'Inverter serial number file (required)' : kind === 'DISBURSEMENT_PROOF' ? 'Disbursement proof (required)' : kind === 'NAME_CHANGE_PROOF' ? 'Name change proof (required)' : kind === 'NAME_REQUESTED_DOCUMENT' ? 'Requested document (required)' : kind === 'LOGIN_CERTIFICATE' ? 'Login certificate' : kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : kind === 'VENDOR_INVOICE' ? 'Vendor invoice' : kind === 'METER_PAYMENT_RECEIPT' ? 'Meter payment receipt (optional)' : 'Installation photo'}
-      <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind !== 'INSTALLATION_PHOTO' ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
+    <label>{kind === 'UNLOADED_MATERIAL_PHOTO' ? 'Material photograph (required)' : kind === 'UNLOADED_SITE_PHOTO' ? 'Site photograph (required)' : kind === 'UNLOADING_VIDEO' ? 'Unloading video (required)' : kind === 'PANEL_SERIAL_PROOF' ? 'Panel serial number file (required)' : kind === 'INVERTER_SERIAL_PROOF' ? 'Inverter serial number file (required)' : kind === 'DISBURSEMENT_PROOF' ? 'Disbursement proof (required)' : kind === 'NAME_CHANGE_PROOF' ? 'Name change proof (required)' : kind === 'NAME_REQUESTED_DOCUMENT' ? 'Requested document (required)' : kind === 'LOGIN_CERTIFICATE' ? 'Login certificate' : kind === 'DCR_CERTIFICATE' ? 'DCR certificate' : kind === 'VENDOR_INVOICE' ? 'Vendor invoice' : kind === 'METER_PAYMENT_RECEIPT' ? 'Meter payment receipt (optional)' : 'Installation photo'}
+      <input ref={fileInput} type="file" disabled={working || !!registration || registrationUnknown} accept={kind === 'UNLOADING_VIDEO' ? 'video/mp4,video/quicktime' : ['INSTALLATION_PHOTO','UNLOADED_MATERIAL_PHOTO','UNLOADED_SITE_PHOTO'].includes(kind) ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf'} onChange={event => { setFile(event.target.files?.[0] || null); setMessage(''); }} />
     </label>
     {file && <p>{file.name}</p>}
     <button type="button" className="secondary" disabled={!file || working || registrationUnknown} onClick={() => void send()}>{registration ? 'Retry upload' : 'Upload file'}</button>
