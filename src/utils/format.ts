@@ -5,6 +5,9 @@ const roleNames: Record<string, string> = {
 };
 export const roleLabel = (role: string): string => roleNames[role] ?? role;
 export function label(value: string): string {
+  if (value === 'FILE_SUBMITTED_TO_DISCOM_FOR_GENERATION_METER') return 'File Submitted to DISCOM for Generation Meter';
+  if (value === 'GENERATION_METER_ISSUED') return 'Generation Meter Issued';
+  if (value === 'GENERATION_METER_INSTALLATION_DONE') return 'Generation Meter Installation Done';
   if (value === 'DIGITAL_APPROVAL_LETTER_AND_QUOTATION') return 'Digital Approval Letter';
   if (value === 'SEND_TO_VENDOR') return 'Process for Dispatch';
   if (value === 'DOCUMENT_SUBMITTED_TO_BANK') return 'Bank File Submitted';
