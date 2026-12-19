@@ -16,7 +16,7 @@ export function resolveApiUrl(configured: string | undefined, production: boolea
 export const API = resolveApiUrl(import.meta.env.VITE_API_URL, import.meta.env.PROD);
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly requestId?: string, readonly requestPath?: string) {
+  constructor(message: string, readonly status: number, readonly requestId?: string, readonly requestPath?: string, readonly retryAfterSeconds?: number) {
     super(requestId ? `${message} (Request ID: ${requestId})` : message);
     this.name = 'ApiError';
   }
@@ -43,9 +43,11 @@ export async function request(path: string, token: string, options: RequestInit 
   if (!response.ok) {
     const data: ErrorBody | null = await response.json().catch(() => null);
     const fallback: Record<number, string> = { 401: 'Session expired. Please sign in again.', 403: 'You do not have access to this action.', 404: 'The requested item is no longer available.', 409: 'The request conflicts with the current data.', 413: 'The uploaded file is too large.', 422: 'Check the information and try again.', 429: 'Too many requests. Please wait and try again.', 503: 'The service is temporarily unavailable. Please try again.' };
-    const message = typeof data?.error === 'string' && data.error.trim() ? data.error : fallback[response.status] || `Request failed (${response.status})`;
+    const rawRetry = response.headers.get('Retry-After');
+    const retryAfterSeconds = response.status === 429 && rawRetry && /^\d+$/.test(rawRetry) ? Math.min(3600, Math.max(1, Number(rawRetry))) : undefined;
+    const message = response.status === 429 ? (retryAfterSeconds ? `Too many requests. Please try again in ${retryAfterSeconds} seconds.` : fallback[429]) : typeof data?.error === 'string' && data.error.trim() ? data.error : fallback[response.status] || `Request failed (${response.status})`;
     const id = response.headers.get('X-Request-Id') || (typeof data?.requestId === 'string' ? data.requestId : undefined);
-    throw new ApiError(message, response.status, id || undefined, path);
+    throw new ApiError(message, response.status, id || undefined, path, retryAfterSeconds);
   }
   return response;
 }
