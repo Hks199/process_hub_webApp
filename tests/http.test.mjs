@@ -7,6 +7,11 @@ test('transport sends bearer tokens and preserves backend errors', async () => {
   const originalFetch = globalThis.fetch;
   try {
     const { request, ApiError, normalizeApiUrl, resolveApiUrl } = await server.ssrLoadModule('/src/services/http.ts');
+    const originalFetchForRate = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Retry-After': '45', 'Content-Type': 'application/json' } });
+    try { await assert.rejects(request('/me','cookie-session'), error => error instanceof ApiError && error.status === 429 && error.retryAfterSeconds === 45 && error.message.includes('45 seconds')); }
+    finally { globalThis.fetch = originalFetchForRate; }
+
     assert.equal(normalizeApiUrl('https://api.example.com/api/', true), 'https://api.example.com/api/v1');
     assert.equal(normalizeApiUrl('/api/v1', true, 'https://web.example.com'), 'https://web.example.com/api/v1');
     assert.equal(resolveApiUrl('https://processhubmanagement.sunvika.in/api', true, 'https://processhubwebapp.vercel.app'), 'https://processhubwebapp.vercel.app/api/v1');
