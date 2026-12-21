@@ -37,7 +37,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
     let reservation = registration;
     onLockChange(true);
     setWorking(true);
-    setMessage('Uploading and scanning file…');
+    setMessage('Uploading file...');
     try {
       let upload = reservation;
       if (!upload) {
@@ -50,7 +50,6 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
         upload = { ...result, kind, ...(kind === 'INSTALLATION_PHOTO' ? { category } : {}) };
         reservation = upload;
         setRegistration(upload);
-        await onVersionChange();
       }
       controller.current = new AbortController();
       setCanCancel(true);
