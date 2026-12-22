@@ -1,3 +1,4 @@
+import { useToast } from '../../components/Toast';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../services/http';
 import { registrationResultUnknown, removalMessage, uploadContentType, validUpload, type UploadKind } from './uploadValidation';
@@ -14,6 +15,8 @@ type Props = {
 };
 
 export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVersionChange, onLockChange }: Props) {
+  const showToast = useToast();
+  const showError = (message:string) => { setMessage(message); showToast(message); };
   const [file, setFile] = useState<File | null>(null);
   const [registration, setRegistration] = useState<Upload | null>(null);
   const [working, setWorking] = useState(false);
@@ -30,7 +33,7 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
     if (!file || inFlight.current || registrationUnknown) return;
     const contentType = uploadContentType(file.type, file.name);
     if (!validUpload(kind, contentType, file.size)) {
-      setMessage(kind === 'UNLOADING_VIDEO' ? 'Choose an MP4 or MOV video no larger than 50 MB.' : ['UNLOADED_MATERIAL_PHOTO','UNLOADED_SITE_PHOTO'].includes(kind) ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : kind === 'INSTALLATION_PHOTO' ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : 'Choose a JPEG, PNG, WebP or PDF file no larger than 10 MB.');
+      showError(kind === 'UNLOADING_VIDEO' ? 'Choose an MP4 or MOV video no larger than 50 MB.' : ['UNLOADED_MATERIAL_PHOTO','UNLOADED_SITE_PHOTO'].includes(kind) ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : kind === 'INSTALLATION_PHOTO' ? 'Choose a JPEG, PNG or WebP photo no larger than 10 MB.' : 'Choose a JPEG, PNG, WebP or PDF file no larger than 10 MB.');
       return;
     }
     inFlight.current = true;
@@ -66,13 +69,13 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
     } catch (error) {
       if (!mounted.current) return;
       if (reservation) {
-        setMessage(error instanceof DOMException && error.name === 'AbortError'
+        showError(error instanceof DOMException && error.name === 'AbortError'
           ? 'Upload request cancelled; the server may still finish. Retry the same file or remove the reservation.'
           : `${error instanceof Error ? error.message : 'Upload failed'}. Retry the same file or remove the reservation.`);
       } else {
         const unknown = registrationResultUnknown(error instanceof ApiError ? error.status : undefined);
         setRegistrationUnknown(unknown);
-        setMessage(unknown
+        showError(unknown
           ? 'Upload registration was not confirmed. A reservation may have been created but may not appear in pending uploads. Close and reopen the case before trying again.'
           : error instanceof Error ? error.message : 'Upload registration failed.');
         try { await onVersionChange(); } catch { /* The parent will require a reload. */ }
@@ -105,8 +108,8 @@ export function CaseUpload({ caseId, kind, category, request, onConfirmed, onVer
         retained = false; setRegistration(null); setFile(null);
         if (fileInput.current) fileInput.current.value = '';
         try { await onVersionChange(); } catch { /* Require a case reload. */ }
-        setMessage('The reservation is no longer available. Its removal and storage cleanup could not be confirmed; close and reopen the case or contact an administrator.');
-      } else setMessage(error instanceof Error ? error.message : 'Could not remove the upload reservation.');
+        showError('The reservation is no longer available. Its removal and storage cleanup could not be confirmed; close and reopen the case or contact an administrator.');
+      } else showError(error instanceof Error ? error.message : 'Could not remove the upload reservation.');
     } finally { inFlight.current = false; if (mounted.current) { setWorking(false); onLockChange(retained); } }
   }
 

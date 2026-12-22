@@ -1,3 +1,4 @@
+import { ErrorToast } from '../../components/Toast';
 import { PasswordInput } from '../../components/PasswordInput';
 
 type Props = {
@@ -21,7 +22,7 @@ export function SignIn({ logo, identifier, password, error, message, busy, onIde
       <form onSubmit={event => { event.preventDefault(); onSubmit(); }}>
         <label>Email, mobile number or employee ID<input type="text" autoComplete="username" required value={identifier} onChange={event => onIdentifierChange(event.target.value)} /></label>
         <label>Password<PasswordInput visibilityLabel="password" autoComplete="current-password" required value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
-        {error && <p className="error" role="alert">{error}</p>}
+        {<ErrorToast message={error}/> }
         {message && <p role="status">{message}</p>}
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>

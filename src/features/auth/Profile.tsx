@@ -1,3 +1,4 @@
+import { ErrorToast } from '../../components/Toast';
 import { roleLabel } from '../../utils/format';
 import { PasswordInput } from '../../components/PasswordInput';
 import { useEffect, useState } from 'react';
@@ -29,7 +30,7 @@ export function Profile({ api, binaryRequest, run, onName, currentPassword, next
   const update = (key: keyof ProfileData, value: string) => setProfile(old => old ? { ...old, [key]: value } : old);
   return <section>
     <h2>My profile</h2><p>Manage your personal details and profile picture.</p>
-    {loadError && <p role="alert">{loadError} <button className="secondary" onClick={() => void run(async () => { await load(); setLoadError(''); })}>Retry</button></p>}
+    {loadError && <><ErrorToast message={loadError}/><button className="secondary" onClick={() => void run(async () => { await load(); setLoadError(''); })}>Retry</button></>}
     {!profile && !loadError && <p>Loading profile...</p>}
     {profile && <>
       <div className="profile-picture">{photo ? <img src={photo} alt="Your profile" /> : <div className="profile-placeholder" aria-label="No profile picture">{profile.name.slice(0, 1).toUpperCase()}</div>}<div><strong>Profile picture</strong><p>JPEG, PNG or WebP, up to 2 MB.</p><label className="profile-upload">Choose picture<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; void run(async () => { if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2*1024*1024 || !file.size) throw new Error('Choose a JPEG, PNG or WebP picture up to 2 MB.'); const result = await binaryRequest('/me/photo','PUT',file,file.type); await load(); setMessage('Profile picture updated.'); if(result.cleanupPending) throw new Error('Picture saved, but the old picture could not be removed. Contact an administrator.'); }); }} /></label>{profile.photoAvailable && <button type="button" className="secondary" disabled={busy} onClick={() => void run(async () => { const result = await api('/me/photo', {method:'DELETE'}); await load(); setMessage('Profile picture removed.'); if(result.cleanupPending) throw new Error('Picture removed, but the stored file could not be deleted. Contact an administrator.'); })}>Remove picture</button>}</div></div>
