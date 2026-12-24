@@ -1,12 +1,13 @@
 import { ErrorToast } from '../../components/Toast';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DirectQuotationShare } from './DirectQuotationShareWeb';
+import { quotationDefaults, refreshQuotationDefaults, type QuotationCustomer } from './quotationDefaults';
 
 type Api=(path:string,options?:RequestInit)=>Promise<any>;
 type Transport=(path:string,options?:RequestInit)=>Promise<Response>;
 type Rule={state:string;minKW:number;maxKW:number;central:string;stateAmount:string};
 type Config={validityDays:number;companyName:string;phone:string;email:string;website:string;address:string;branches:string;subsidyDeadline:string;rules:Rule[]};
-type Customer={customerName?:string;mobileNumber?:string;siteAddress?:string;state?:string;requiredCapacityKW?:number;panelBrand?:string;panelQuantity?:string;panelCapacity?:string;panelTechnology?:string;paymentMode?:string;phase?:string;category?:string;systemType?:string;batteryInverter?:string};
+type Customer = QuotationCustomer;
 
 export function QuotationSettings({api}:{api:Api}){
  const [config,setConfig]=useState<Config|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -17,7 +18,9 @@ export function QuotationSettings({api}:{api:Api}){
 }
 
 export function QuotationForm({api,transport,caseId,customer,advisor,hasQuotation,onCreated}:{api:Api;transport:Transport;caseId:string;customer:Customer;advisor:string;hasQuotation:boolean;onCreated:()=>Promise<void>}){
- const [values,setValues]=useState<Record<string,string>>({date:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),name:customer.customerName||'',phone:customer.mobileNumber||'',address:customer.siteAddress||'',state:customer.state||'',capacity:String(customer.requiredCapacityKW||''),systemType:customer.systemType||'On-Grid Rooftop',phase:customer.phase||'',category:customer.category||'',panel:[customer.panelBrand,customer.panelQuantity&&`${customer.panelQuantity} x ${customer.panelCapacity||''}`,customer.panelTechnology].filter(Boolean).join(' '),inverter:'',battery:customer.batteryInverter?.toLowerCase()==='yes'?'Included':customer.batteryInverter?.toLowerCase()==='no'?'Not Included':'',payment:customer.paymentMode||'',advisor,advisorPhone:'',price:'',remark:''});
+ const previousDefaults=useRef(quotationDefaults(customer,advisor));
+ const [values,setValues]=useState<Record<string,string>>(()=>previousDefaults.current);
+ useEffect(()=>{const next=quotationDefaults(customer,advisor);const previous=previousDefaults.current;setValues(current=>refreshQuotationDefaults(current,previous,next));previousDefaults.current=next},[customer,advisor]);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[created,setCreated]=useState<{documentId:string;number:string;url:string}|null>(null),[expanded,setExpanded]=useState(!hasQuotation);
  const fields=[['date','Quotation date'],['name','Customer name'],['phone','Customer phone'],['address','Customer address'],['state','State'],['capacity','Capacity (kW)'],['systemType','System type'],['phase','Phase'],['category','Category'],['panel','Solar panels'],['inverter','Inverter'],['battery','Inverter battery'],['payment','Payment mode'],['advisor','Sales advisor'],['advisorPhone','Advisor phone'],['price','System price including GST (Rs)'],['remark','Remark (optional)']];
  return <section className="status"><h3>Customer quotation</h3><p>Review customer details and create the quotation using MD subsidy settings.</p><button type="button" className="secondary" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded?'Minimize quotation form':'Open quotation form'}</button>{<ErrorToast message={error}/> }{expanded&&<form onSubmit={e=>{e.preventDefault();setBusy(true);setError('');api(`/cases/${caseId}/quotations`,{method:'POST',body:JSON.stringify(values)}).then(async result=>{setCreated(result);setExpanded(false);await onCreated()}).catch(e=>setError(e.message)).finally(()=>setBusy(false))}}><div className="form-grid">{fields.map(([key,title])=><label key={key}>{title}<input required={key!=='remark'} type={key==='date'?'date':'text'} value={values[key]} onChange={e=>setValues({...values,[key]:e.target.value})}/></label>)}</div><button disabled={busy}>Create quotation</button></form>}{created&&<div><p>Quotation {created.number} created.</p><a href={created.url} target="_blank" rel="noreferrer">Preview PDF</a><DirectQuotationShare transport={transport} caseId={caseId} documentId={created.documentId} fileName={`${created.number}.pdf`} customerName={values.name}/></div>}</section>
