@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Case } from '../../types/domain';
 import { label, roleLabel } from '../../utils/format';
+import { stageColors } from './stageColors';
 import './caseBoard.css';
 
 type Page = { items: Case[]; nextCursor: string | null };
@@ -30,7 +31,9 @@ function Column({ stage, count, revision, load, onOpen, onMove, destinations, dr
     observer.observe(element);
     return () => observer.disconnect();
   }, [revision, stage, count]);
-  return <section ref={column} className={`case-board-column${dragged && dragged.stage !== stage ? ' case-board-drop-target' : ''}`} onDragOver={event => { if (dragged && dragged.stage !== stage) { event.preventDefault(); event.dataTransfer.dropEffect='move'; } }} onDrop={event => { event.preventDefault(); if (dragged && dragged.stage !== stage) onMove(dragged.id, stage); setDragged(null); }} aria-label={`${label(stage)}: ${count} cases`}>
+  const colors = stageColors(stage);
+  const colorStyle = { '--stage-accent': colors.accent, '--stage-bg': colors.background, '--stage-border': colors.border, '--stage-soft': colors.soft } as CSSProperties;
+  return <section ref={column} style={colorStyle} className={`case-board-column${dragged && dragged.stage !== stage ? ' case-board-drop-target' : ''}`} onDragOver={event => { if (dragged && dragged.stage !== stage) { event.preventDefault(); event.dataTransfer.dropEffect='move'; } }} onDrop={event => { event.preventDefault(); if (dragged && dragged.stage !== stage) onMove(dragged.id, stage); setDragged(null); }} aria-label={`${label(stage)}: ${count} cases`}>
     <header><h3>{label(stage)}</h3><span>{count}</span></header>
     {page?.items.map(item => <Card key={item._id} item={item} destinations={destinations} onOpen={onOpen} onMove={onMove} onDragStart={() => setDragged({id:item._id,stage:item.status})} onDragEnd={() => setDragged(null)}/>)}
     {loading && <p className="case-board-message" role="status">Loading cases…</p>}

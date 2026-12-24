@@ -9,15 +9,24 @@ test('role navigation, loaded-case search and limited notification copy render s
   try {
     const { Sidebar } = await server.ssrLoadModule('/src/components/Sidebar.tsx');
     const { CaseList } = await server.ssrLoadModule('/src/features/cases/CaseList.tsx');
+    const { CaseBoard } = await server.ssrLoadModule('/src/features/cases/CaseBoard.tsx');
+    const { stageColors } = await server.ssrLoadModule('/src/features/cases/stageColors.ts');
     const { DocumentList } = await server.ssrLoadModule('/src/features/cases/DocumentList.tsx');
     const { ActivityHistory } = await server.ssrLoadModule('/src/features/cases/ActivityHistory.tsx');
     const { NotificationList } = await server.ssrLoadModule('/src/features/notifications/NotificationList.tsx');
     const noop = () => {};
+    const board=renderToStaticMarkup(React.createElement(CaseBoard,{stages:[{status:'ADMIN_REVIEW',count:1},{status:'DCR_DONE',count:2}],destinations:[],revision:[],load:noop,onOpen:noop,onMove:noop}));
+    assert.notEqual(stageColors('ADMIN_REVIEW').accent,stageColors('DCR_DONE').accent);
+    assert.equal(stageColors('ADMIN_REVIEW').accent,stageColors('ADMIN_REVIEW').accent);
+    assert.match(board,/--stage-accent:/);
+    assert.match(board,/Admin Review/);
+    assert.match(board,/Dcr Done/);
     const sidebar = role => renderToStaticMarkup(React.createElement(Sidebar, { logo: '/logo.png', user: { id: '1', name: 'User', role }, tab: 'cases', onNavigate: noop, onLogout: noop }));
     assert.match(sidebar('MD'), /Team access/);
     assert.doesNotMatch(sidebar('AE'), /Team access|Add a customer/);
     const cases = [{ _id: '1', status: 'BANK_LOAN', customer: { customerName: '<script>bad</script>', customerCode: 'C1', mobileNumber: '123' } }];
     const markup = renderToStaticMarkup(React.createElement(CaseList, { dateRange:{from:'',to:''}, onDateRange:noop, states:[], districts:['Raipur'], districtFilter:'Raipur',onDistrict:noop, vendors:[], stateFilter:'',vendorFilter:'',showVendorFilter:true,onState:noop,onVendor:noop,total:30,stageCounts:[],onApplyFilters:noop,cases, search: 'C1', stage: 'ALL', page: 0, hasMore: true, busy: false, onSearch: noop, onStage: noop, onRefresh: noop, onPrevious: noop, onNext: noop, onOpen: noop }));
+    assert.ok(markup.match(/<tr style="([^"]+)"/)?.[1].includes(stageColors('BANK_LOAN').accent));
     assert.match(markup, /Search customers/);
     assert.match(markup, /Customer district/);
     assert.match(markup, /<option value="Raipur" selected="">Raipur<\/option>/);
@@ -26,6 +35,12 @@ test('role navigation, loaded-case search and limited notification copy render s
     assert.equal(query.get('district'),'Raipur');
     assert.equal(query.get('state'),'Chhattisgarh');
     assert.equal(query.get('cursor'),'cursor');
+    assert.equal(query.get('limit'),'25');
+    const boardQuery=new URLSearchParams(casePageQuery({from:'2026-01-01',to:'2026-01-31'},'next','vendor','Chhattisgarh','name','DCR_DONE','Raipur',5));
+    assert.equal(boardQuery.get('limit'),'5');
+    assert.equal(boardQuery.get('cursor'),'next');
+    assert.equal(boardQuery.get('stage'),'DCR_DONE');
+    assert.equal(boardQuery.get('district'),'Raipur');
     assert.match(markup, /Next page/);
     assert.match(markup, /&lt;script&gt;bad&lt;\/script&gt;/);
     assert.doesNotMatch(markup, /<script>/);

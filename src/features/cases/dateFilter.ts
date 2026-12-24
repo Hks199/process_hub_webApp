@@ -18,8 +18,8 @@ export function validateCaseDates(range:CaseDateRange):string|null {
   if(range.from&&range.to&&range.from>range.to) return 'From date must not be after to date.';
   return null;
 }
-export function casePageQuery(range:CaseDateRange,cursor?:string|null,vendor?:string|null,state?:string|null,search?:string,stage?:string,district?:string|null):string {
-  const q=new URLSearchParams({limit:'25'});
+export function casePageQuery(range:CaseDateRange,cursor?:string|null,vendor?:string|null,state?:string|null,search?:string,stage?:string,district?:string|null,pageSize=25):string {
+  const q=new URLSearchParams({limit:String(pageSize)});
   if(range.from)q.set('from',range.from);if(range.to)q.set('to',range.to);if(cursor)q.set('cursor',cursor);if(vendor)q.set('vendor',vendor);if(state)q.set('state',state);if(district)q.set('district',district);
   if(search?.trim())q.set('search',search.trim());if(stage&&stage!=='ALL')q.set('stage',stage);
   return q.toString();

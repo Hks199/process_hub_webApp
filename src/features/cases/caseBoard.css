@@ -3,3 +3,10 @@
 .case-board-card[draggable=true]{cursor:grab}.case-board-card[draggable=true]:active{cursor:grabbing}.case-board-drop-target{border-color:#48a4c8;background:#e5f4fa}.case-board-move-label{display:block;font-size:12px;font-weight:700;color:#4a657c;margin:12px 0 8px}.case-board-move-label select{display:block;width:100%;margin-top:5px}
 
 .case-board-pagination{border-top:1px solid #d9e5ed;margin-top:12px;padding-top:12px}.case-board-pagination span{display:block;color:#64778a;font-size:12px;margin-bottom:9px}.case-board-pagination div{display:flex;gap:8px}.case-board-pagination button{flex:1;font-size:12px}
+
+/* Each stage keeps its own colors even when filtering or reordering the board. */
+.case-board-column{background:linear-gradient(165deg,var(--stage-bg),#fff);border-color:var(--stage-border);border-top:4px solid var(--stage-accent);box-shadow:0 5px 18px #1834510a}
+.case-board-column h3{color:var(--stage-accent)}
+.case-board-column header span{background:var(--stage-soft);color:var(--stage-accent)}
+.case-board-column .case-board-card{border-left:3px solid var(--stage-accent)}
+.case-board-column.case-board-drop-target{background:var(--stage-soft);outline:2px dashed var(--stage-accent);outline-offset:-5px}
